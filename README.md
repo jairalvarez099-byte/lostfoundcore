@@ -4,20 +4,27 @@ Port multiplataforma del proyecto original (ASP.NET MVC 5 / .NET Framework 4.8.1
 a **ASP.NET Core MVC 10 + Entity Framework Core + SQLite**, por lo que corre nativo en macOS / Linux / Windows.
 
 ## Requisitos
-- .NET SDK 10
+- .NET SDK 10 — descarga: https://dotnet.microsoft.com/download
 
-## Ejecutar
-```bash
-cd LostFoundCore
-dotnet run
-```
-La app aplica las migraciones y crea la base de datos `app.db` (SQLite) automáticamente al arrancar,
-además de sembrar el rol `Admin` y un usuario administrador.
+## 🚀 Desplegar (un solo comando)
 
-Por defecto Kestrel escucha en `http://localhost:5xxx` (ver consola) o puedes fijar el puerto:
+Copia la carpeta del proyecto y ejecuta:
+
+**macOS / Linux:**
 ```bash
-ASPNETCORE_URLS="http://localhost:5080" dotnet run --no-launch-profile
+./run.sh
 ```
+
+**Windows:**
+```bat
+run.bat
+```
+(o simplemente doble clic en `run.bat`)
+
+Luego abre **http://localhost:5080** en el navegador.
+La base de datos (`app.db`), las migraciones y el usuario administrador se crean **automáticamente** al arrancar.
+
+> Si prefieres el comando manual: `dotnet run` dentro de la carpeta del proyecto.
 
 ## Usuario administrador sembrado
 - **Correo:** `admin@lostfound.com`
