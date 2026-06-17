@@ -1,0 +1,29 @@
+@inject SignInManager<ApplicationUser> SignInManager
+@inject UserManager<ApplicationUser> UserManager
+
+<ul class="navbar-nav align-items-lg-center gap-lg-2">
+@if (SignInManager.IsSignedIn(User))
+{
+    var user = await UserManager.GetUserAsync(User);
+    var displayName = user?.DisplayName ?? User.Identity?.Name;
+    <li class="nav-item">
+        <span class="lf-userchip">👤 @displayName</span>
+    </li>
+    @if (User.IsInRole("Admin"))
+    {
+        <li class="nav-item">
+            <a class="btn btn-sm btn-warning" asp-controller="Admin" asp-action="Dashboard">📊 Admin</a>
+        </li>
+    }
+    <li class="nav-item">
+        <form asp-controller="Account" asp-action="LogOff" method="post" id="logoutForm" class="d-inline">
+            <button type="submit" class="btn btn-sm btn-ghost">🔓 Salir</button>
+        </form>
+    </li>
+}
+else
+{
+    <li class="nav-item"><a class="nav-link" asp-controller="Account" asp-action="Login">Iniciar sesión</a></li>
+    <li class="nav-item"><a class="btn btn-sm btn-accent" asp-controller="Account" asp-action="Register">Registrarse</a></li>
+}
+</ul>

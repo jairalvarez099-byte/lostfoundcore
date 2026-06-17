@@ -1,0 +1,82 @@
+@model Item
+@{
+    ViewData["Title"] = "Reportar Objeto";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="lf-panel">
+            <div class="lf-panel__head">
+                <h3 class="mb-0">📝 Reportar objeto perdido o encontrado</h3>
+            </div>
+            <div class="lf-panel__body">
+                <form asp-action="Create" method="post" enctype="multipart/form-data">
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Title" class="form-label"></label>
+                        <input asp-for="Title" class="form-control" required />
+                        <span asp-validation-for="Title" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label"></label>
+                        <textarea asp-for="Description" class="form-control" rows="3" required></textarea>
+                        <span asp-validation-for="Description" class="text-danger"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Category" class="form-label"></label>
+                            <select asp-for="Category" class="form-select" required>
+                                <option value="">Seleccione...</option>
+                                @foreach (var cat in ItemCategories.All)
+                                {
+                                    <option value="@cat">@cat</option>
+                                }
+                            </select>
+                            <span asp-validation-for="Category" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Status" class="form-label"></label>
+                            <select asp-for="Status" class="form-select" required>
+                                <option value="@ItemStatus.Lost">🔴 Perdido</option>
+                                <option value="@ItemStatus.Found">🟢 Encontrado</option>
+                            </select>
+                            <span asp-validation-for="Status" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="DateLostFound" class="form-label"></label>
+                            <input asp-for="DateLostFound" type="date" class="form-control" required />
+                            <span asp-validation-for="DateLostFound" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Location" class="form-label"></label>
+                            <input asp-for="Location" class="form-control" required />
+                            <span asp-validation-for="Location" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="image" class="form-label">Foto (opcional)</label>
+                        <input type="file" name="image" id="image" class="form-control" accept="image/*" />
+                        <small class="text-muted d-block">JPG, PNG, WebP o GIF · máx. 5 MB</small>
+                        @Html.ValidationMessage("image", new { @class = "text-danger" })
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-accent flex-grow-1">✅ Guardar reporte</button>
+                        <a asp-action="Index" class="btn btn-ghost">Cancelar</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

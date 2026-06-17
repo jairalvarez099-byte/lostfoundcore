@@ -1,0 +1,33 @@
+@model ItemsIndexVm
+@{
+    ViewData["Title"] = "Historial de Objetos Devueltos";
+}
+
+<div class="lf-section-head">
+    <h1 class="lf-h1">📜 Historial de objetos devueltos</h1>
+    <p class="lf-sub">Objetos que ya fueron reunidos con sus dueños.</p>
+</div>
+
+<partial name="_SearchFilter" model="Model" />
+
+<div class="row">
+    @if (!Model.Items.Any())
+    {
+        <div class="col-12">
+            <div class="lf-empty">
+                <div class="lf-empty__icon">📭</div>
+                <h4>No hay objetos en el historial</h4>
+                <p>Los objetos que se marquen como "devuelto" aparecerán aquí.</p>
+            </div>
+        </div>
+    }
+
+    @foreach (var item in Model.Items)
+    {
+        <partial name="_ItemCard" model="item" />
+    }
+</div>
+
+<div class="text-center mt-3">
+    <a asp-action="Index" class="btn btn-ghost">← Volver a objetos activos</a>
+</div>

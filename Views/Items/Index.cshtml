@@ -1,0 +1,44 @@
+@model ItemsIndexVm
+@{
+    ViewData["Title"] = "Objetos Perdidos y Encontrados";
+}
+
+<div class="lf-section-head">
+    <h1 class="lf-h1">Objetos perdidos y encontrados</h1>
+    <p class="lf-sub">Explora lo reportado por la comunidad y ayuda a reunir cada objeto con su dueño.</p>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert lf-alert lf-alert--success alert-dismissible fade show" role="alert">
+        @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+    </div>
+}
+
+<partial name="_SearchFilter" model="Model" />
+
+@if (User.Identity?.IsAuthenticated == true)
+{
+    <div class="text-end mb-4">
+        <a asp-action="Create" class="btn btn-accent btn-lg">➕ Reportar objeto</a>
+    </div>
+}
+
+<div class="row">
+    @if (!Model.Items.Any())
+    {
+        <div class="col-12">
+            <div class="lf-empty">
+                <div class="lf-empty__icon">🗂️</div>
+                <h4>No hay objetos registrados</h4>
+                <p>¡Sé el primero en reportar un objeto perdido o encontrado!</p>
+            </div>
+        </div>
+    }
+
+    @foreach (var item in Model.Items)
+    {
+        <partial name="_ItemCard" model="item" />
+    }
+</div>

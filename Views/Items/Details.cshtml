@@ -1,0 +1,92 @@
+@model ItemDetailsVm
+@{
+    ViewData["Title"] = "Detalles del objeto";
+    var currentUserId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+    var isOwner = User.Identity?.IsAuthenticated == true && Model.UserId == currentUserId;
+    var isLost = Model.Status == ItemStatus.Lost;
+    var isFound = Model.Status == ItemStatus.Found;
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <div class="lf-panel">
+            <div class="lf-panel__head">
+                <h3 class="mb-0">Detalles del objeto</h3>
+                @if (isLost)
+                {
+                    <span class="lf-pill lf-pill--lost">Perdido</span>
+                }
+                else if (isFound)
+                {
+                    <span class="lf-pill lf-pill--found">Encontrado</span>
+                }
+                else
+                {
+                    <span class="lf-pill lf-pill--returned">Devuelto</span>
+                }
+            </div>
+
+            <div class="lf-panel__body">
+                @if (TempData["Success"] != null)
+                {
+                    <div class="alert lf-alert lf-alert--success alert-dismissible fade show" role="alert">
+                        @TempData["Success"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+                    </div>
+                }
+
+                <div class="row g-4">
+                    <div class="col-md-5">
+                        @if (!string.IsNullOrEmpty(Model.ImageUrl))
+                        {
+                            <img src="@Model.ImageUrl" class="lf-detail-img" alt="@Model.Title" />
+                        }
+                        else
+                        {
+                            <div class="lf-detail-img lf-detail-img--empty" aria-hidden="true">📷</div>
+                        }
+                    </div>
+                    <div class="col-md-7">
+                        <h2 class="lf-detail-title">@Model.Title</h2>
+                        <p class="lf-detail-desc">@Model.Description</p>
+                        <dl class="lf-dl">
+                            <div><dt>🏷️ Categoría</dt><dd>@Model.Category</dd></div>
+                            <div><dt>📍 Lugar</dt><dd>@Model.Location</dd></div>
+                            <div><dt>📅 Fecha del suceso</dt><dd>@Model.DateLostFound.ToShortDateString()</dd></div>
+                            <div><dt>👤 Reportado por</dt><dd>@Model.ReportedByName</dd></div>
+                            <div><dt>🕒 Fecha del reporte</dt><dd>@Model.CreatedAt.ToShortDateString()</dd></div>
+                        </dl>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2 mt-4 flex-wrap">
+                    <a asp-action="Index" class="btn btn-ghost">← Volver al listado</a>
+                    <a asp-action="Matches" asp-route-id="@Model.Id" class="btn btn-warning">🎯 Ver coincidencias</a>
+
+                    @if (isOwner && Model.Status != ItemStatus.Returned)
+                    {
+                        <form asp-action="MarkAsReturned" asp-route-id="@Model.Id" method="post" class="d-inline">
+                            <button type="submit" class="btn btn-accent">✅ Marcar como devuelto</button>
+                        </form>
+                    }
+
+                    @if (isOwner && Model.Status == ItemStatus.Lost)
+                    {
+                        <form asp-action="MarkAsFoundByOwner" asp-route-id="@Model.Id" method="post" class="d-inline"
+                              onsubmit="return confirm('¿Tú mismo encontraste este objeto? Se marcará como devuelto y pasará al historial.');">
+                            <button type="submit" class="btn btn-info text-white">🔍 Yo mismo lo encontré</button>
+                        </form>
+                    }
+
+                    @if (isOwner)
+                    {
+                        <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-inline"
+                              onsubmit="return confirm('¿Eliminar este objeto? Esta acción no se puede deshacer.');">
+                            <button type="submit" class="btn btn-danger">🗑️ Eliminar</button>
+                        </form>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

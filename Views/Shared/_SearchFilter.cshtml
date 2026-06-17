@@ -1,0 +1,28 @@
+@model ItemsIndexVm
+
+<form method="get" class="lf-filter">
+    <div class="row g-2 align-items-center">
+        <div class="col-md-6">
+            <input type="text" name="search" class="form-control"
+                   placeholder="🔍 Buscar por título o descripción..." value="@Model.Search" />
+        </div>
+        <div class="col-md-4">
+            <select name="category" class="form-select">
+                @foreach (var cat in Model.Categories)
+                {
+                    if (cat == Model.SelectedCategory)
+                    {
+                        <option value="@cat" selected>@cat</option>
+                    }
+                    else
+                    {
+                        <option value="@cat">@cat</option>
+                    }
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-primary w-100">Buscar</button>
+        </div>
+    </div>
+</form>

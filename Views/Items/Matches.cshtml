@@ -1,0 +1,59 @@
+@model IEnumerable<Match>
+@{
+    ViewData["Title"] = "Coincidencias";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="lf-panel">
+            <div class="lf-panel__head">
+                <h3 class="mb-0">🎯 Posibles coincidencias</h3>
+            </div>
+            <div class="lf-panel__body">
+                @if (!Model.Any())
+                {
+                    <div class="lf-empty">
+                        <div class="lf-empty__icon">🔎</div>
+                        <h4>Sin coincidencias todavía</h4>
+                        <p>No hay coincidencias registradas para este objeto.</p>
+                    </div>
+                }
+                else
+                {
+                    @foreach (var match in Model)
+                    {
+                        <div class="lf-match mb-4">
+                            <div class="lf-match__score">
+                                🎯 @match.MatchScore% de similitud
+                                <span class="lf-pill lf-pill--returned ms-2">@match.Status</span>
+                            </div>
+                            <div class="row g-3 mt-1">
+                                <div class="col-md-6">
+                                    <div class="lf-match__side lf-match__side--lost">
+                                        <span class="lf-pill lf-pill--lost mb-2">Perdido</span>
+                                        <strong>@match.LostItem?.Title</strong>
+                                        <p class="mb-1">📝 @match.LostItem?.Description</p>
+                                        <small>📍 @match.LostItem?.Location · 📅 @match.LostItem?.DateLostFound.ToShortDateString()</small>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="lf-match__side lf-match__side--found">
+                                        <span class="lf-pill lf-pill--found mb-2">Encontrado</span>
+                                        <strong>@match.FoundItem?.Title</strong>
+                                        <p class="mb-1">📝 @match.FoundItem?.Description</p>
+                                        <small>📍 @match.FoundItem?.Location · 📅 @match.FoundItem?.DateLostFound.ToShortDateString()</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                }
+
+                <div class="mt-4 d-flex gap-2 flex-wrap">
+                    <a asp-action="Details" asp-route-id="@ViewBag.ItemId" class="btn btn-ghost">← Volver a detalles</a>
+                    <a asp-action="Index" class="btn btn-primary">📋 Ver todos los objetos</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

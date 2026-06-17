@@ -1,0 +1,15 @@
+# Artefactos de compilación .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+
+# Base de datos SQLite (se genera con las migraciones y el seeding al arrancar)
+app.db
+app.db-shm
+app.db-wal
+
+# Configuración local de herramientas
+.claude/
+.DS_Store

@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<title>Lost & Found System — Guía de exposición</title>
+<style>
+  :root{ --indigo:#4f46e5; --violet:#7c3aed; --ink:#1e293b; --muted:#64748b; --border:#e2e5f0; }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{ font-family:"Segoe UI",system-ui,-apple-system,sans-serif; color:var(--ink); font-size:9.3px; line-height:1.3; background:#fff; }
+  .page{ width:210mm; height:297mm; margin:0 auto; padding:8mm 10mm; overflow:hidden; }
+
+  header.top{ display:flex; justify-content:space-between; align-items:flex-end; border-bottom:2.5px solid var(--indigo); padding-bottom:5px; margin-bottom:7px; }
+  header.top h1{ font-size:17px; margin:0; letter-spacing:-.02em; background:linear-gradient(135deg,var(--indigo),var(--violet)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  header.top .sub{ font-size:8.3px; color:var(--muted); }
+  .pitch{ font-size:9.6px; background:#f6f7fe; border-left:3px solid var(--indigo); padding:5px 8px; border-radius:5px; margin-bottom:7px; }
+
+  h2.sec{ font-size:10px; margin:0 0 3px; color:var(--indigo); text-transform:uppercase; letter-spacing:.04em; border-bottom:1px solid var(--border); padding-bottom:2px; }
+  .card{ border:1px solid var(--border); border-radius:6px; padding:5px 8px; margin-bottom:6px; }
+
+  .diagbox{ border:1px solid var(--border); border-radius:6px; padding:4px 6px; margin-bottom:6px; background:#fff; }
+  .diagbox .cap{ font-size:8.2px; color:var(--muted); margin-bottom:1px; font-weight:700; }
+  .mermaid{ font-size:8px; text-align:center; }
+  .mermaid svg{ max-width:100%; height:auto; }
+
+  .cols{ display:grid; grid-template-columns:1.05fr 1fr; gap:8px; }
+  ol.guion{ margin:0; padding-left:15px; } ol.guion li{ margin-bottom:2px; }
+  ul.k{ margin:0; padding-left:13px; } ul.k li{ margin-bottom:1.5px; }
+  .muted{ color:var(--muted); }
+  .stack{ display:flex; flex-wrap:wrap; gap:3px; margin-top:3px; }
+  .chip{ background:#eef0fd; color:var(--indigo); border-radius:999px; padding:1.5px 6px; font-size:8px; font-weight:600; }
+  .qa b{ color:var(--indigo); }
+
+  footer.bot{ margin-top:6px; border-top:1px solid var(--border); padding-top:4px; font-size:8px; color:var(--muted); display:flex; justify-content:space-between; }
+
+  @page{ size:A4; margin:0; }
+  @media print{ body{ -webkit-print-color-adjust:exact; print-color-adjust:exact; } .page{ margin:0; } }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="top">
+    <div>
+      <h1>🔍 Lost &amp; Found System</h1>
+      <div class="sub">Plataforma de objetos perdidos y encontrados · Guía de exposición</div>
+    </div>
+    <div class="sub" style="text-align:right">ASP.NET Core 10 · EF Core · SQLite<br/>admin@lostfound.com · localhost:5080</div>
+  </header>
+
+  <div class="pitch">
+    <b>Qué es:</b> una app web donde una comunidad reporta objetos <b>perdidos</b> y <b>encontrados</b>.
+    Su valor diferencial es un <b>motor de coincidencias</b> que empareja automáticamente un objeto perdido con uno encontrado, sin revisar listas a mano.
+  </div>
+
+  <!-- Diagrama 1: recorrido de usuario (horizontal, ocupa el ancho) -->
+  <div class="diagbox">
+    <div class="cap">1 · Recorrido del usuario</div>
+    <pre class="mermaid">
+flowchart LR
+  V([Usuario]) --> L[Explorar y<br/>buscar objetos]
+  V --> R{Reportar?}
+  R --> A{Tiene sesion?}
+  A -->|No| Log[Login /<br/>Registro]
+  Log --> C[Crear objeto<br/>+ foto]
+  A -->|Si| C
+  C --> Val{Valido?}
+  Val -->|Si| S[(Guardar)]
+  S --> M[[Motor de<br/>coincidencias]]
+  M --> L
+  V --> P[Panel Admin:<br/>KPIs y gestion]
+    </pre>
+  </div>
+
+  <div class="cols">
+    <!-- IZQUIERDA: guion + puntos -->
+    <div>
+      <h2 class="sec">Guion (60–90 s)</h2>
+      <div class="card">
+        <ol class="guion">
+          <li><b>Problema:</b> los objetos perdidos se gestionan de forma desordenada (chats, carteleras).</li>
+          <li><b>Solución:</b> una plataforma que <b>centraliza</b> reportes y <b>empareja</b> automáticamente.</li>
+          <li><b>Demo:</b> reporto una “mochila negra” perdida en la biblioteca → coincidencia al 79%.</li>
+          <li><b>Cómo:</b> motor de puntaje de similitud + panel de administración con métricas.</li>
+          <li><b>Tecnología:</b> ASP.NET Core MVC, EF Core y SQLite; multiplataforma.</li>
+        </ol>
+      </div>
+
+      <h2 class="sec">Puntos clave</h2>
+      <div class="card">
+        <ul class="k">
+          <li><b>3 roles:</b> visitante (explora), usuario (reporta/gestiona lo suyo), admin (supervisa).</li>
+          <li><b>Una entidad <span class="muted">Item</span></b> para perdidos y encontrados; los separa <b>Status</b>.</li>
+          <li><b>Match</b> enlaza dos objetos (perdido ↔ encontrado) con su puntaje.</li>
+          <li><b>Seguridad:</b> contraseñas cifradas, validación de imagen, anti-CSRF, acceso por roles.</li>
+          <li>Al borrar un objeto se eliminan primero sus coincidencias (sin huérfanos).</li>
+        </ul>
+      </div>
+
+      <h2 class="sec">Stack &amp; preguntas</h2>
+      <div class="card qa">
+        <span class="muted">Capas:</span> Navegador (Razor+Bootstrap) → Controladores → Servicios/Identity → EF Core → SQLite.
+        <div class="stack">
+          <span class="chip">C# .NET 10</span><span class="chip">ASP.NET Core MVC</span><span class="chip">EF Core</span><span class="chip">SQLite</span><span class="chip">Identity</span><span class="chip">Bootstrap 5</span>
+        </div>
+        <div style="margin-top:4px">
+          <b>¿Cómo sabe que son el mismo?</b> No lo afirma: calcula un <b>puntaje</b> y sugiere ≥ 50% para confirmar.<br/>
+          <b>¿Escala?</b> Arquitectura en capas; próximos pasos: paginación y aviso por correo.
+        </div>
+      </div>
+    </div>
+
+    <!-- DERECHA: diagramas 2 y 3 -->
+    <div>
+      <h2 class="sec">Cómo funciona por dentro</h2>
+      <div class="diagbox">
+        <div class="cap">2 · Motor de coincidencias</div>
+        <pre class="mermaid">
+flowchart LR
+  N([Nuevo<br/>objeto]) --> O[Buscar el opuesto<br/>misma categoria]
+  O --> Sc[/Puntaje:<br/>categoria +30<br/>titulo +25<br/>lugar +25<br/>desc +20/]
+  Sc --> Q{>= 50%?}
+  Q -->|Si| Reg[(Registrar<br/>coincidencia)]
+  Q -->|No| X[Descartar]
+        </pre>
+      </div>
+      <div class="diagbox">
+        <div class="cap">3 · Modelo de datos (Entidad-Relación)</div>
+        <pre class="mermaid">
+erDiagram
+  ApplicationUser ||--o{ Item : reporta
+  Item ||--o{ Match : "perdido"
+  Item ||--o{ Match : "encontrado"
+  Item {
+    int Id PK
+    string Status
+    string Category
+    string UserId FK
+  }
+  Match {
+    int Id PK
+    int LostItemId FK
+    int FoundItemId FK
+    double MatchScore
+  }
+        </pre>
+      </div>
+    </div>
+  </div>
+
+  <footer class="bot">
+    <span>Migrado de .NET Framework (solo Windows) a .NET Core multiplataforma.</span>
+    <span>Ejecutar: <b>dotnet run</b></span>
+  </footer>
+
+</div>
+
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+  mermaid.initialize({ startOnLoad:true, theme:'default', flowchart:{ useMaxWidth:true, htmlLabels:true }, themeVariables:{ fontSize:'10px' } });
+</script>
+</body>
+</html>

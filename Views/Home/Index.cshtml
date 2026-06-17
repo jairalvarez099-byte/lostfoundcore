@@ -1,0 +1,70 @@
+@{
+    ViewData["Title"] = "Inicio";
+    var recent = ViewBag.RecentItems as IEnumerable<ItemCardVm> ?? Enumerable.Empty<ItemCardVm>();
+}
+
+<section class="lf-hero">
+    <div class="lf-hero__glow" aria-hidden="true"></div>
+    <div class="lf-hero__content">
+        <span class="lf-hero__badge">🔍 Comunidad Lost &amp; Found</span>
+        <h1 class="lf-hero__title">Reúne cada objeto<br />con su dueño</h1>
+        <p class="lf-hero__sub">
+            Reporta lo que perdiste o encontraste. Nuestro motor inteligente de coincidencias
+            conecta automáticamente los objetos perdidos con los encontrados.
+        </p>
+        <div class="lf-hero__actions">
+            <a asp-controller="Items" asp-action="Index" class="btn btn-light btn-lg">📋 Ver objetos</a>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <a asp-controller="Items" asp-action="Create" class="btn btn-accent btn-lg">➕ Reportar objeto</a>
+            }
+            else
+            {
+                <a asp-controller="Account" asp-action="Register" class="btn btn-accent btn-lg">Crear cuenta gratis</a>
+            }
+        </div>
+    </div>
+</section>
+
+<div class="lf-stats">
+    <div class="lf-stat lf-stat--primary">
+        <div class="lf-stat__num">@ViewBag.TotalItems</div>
+        <div class="lf-stat__label">Total reportados</div>
+    </div>
+    <div class="lf-stat lf-stat--lost">
+        <div class="lf-stat__num">@ViewBag.LostItems</div>
+        <div class="lf-stat__label">Perdidos</div>
+    </div>
+    <div class="lf-stat lf-stat--found">
+        <div class="lf-stat__num">@ViewBag.FoundItems</div>
+        <div class="lf-stat__label">Encontrados</div>
+    </div>
+    <div class="lf-stat lf-stat--returned">
+        <div class="lf-stat__num">@ViewBag.ReturnedItems</div>
+        <div class="lf-stat__label">Devueltos</div>
+    </div>
+</div>
+
+@if (recent.Any())
+{
+    <div class="lf-section-head mt-5">
+        <h3 class="lf-h2">🆕 Reportes recientes</h3>
+    </div>
+    <div class="row">
+        @foreach (var item in recent)
+        {
+            <partial name="_ItemCard" model="item" />
+        }
+    </div>
+}
+else
+{
+    <div class="lf-howto mt-5">
+        <h3 class="lf-h2 text-center mb-4">¿Cómo funciona?</h3>
+        <div class="row g-4">
+            <div class="col-md-4"><div class="lf-step"><div class="lf-step__icon">📝</div><h5>1. Reporta</h5><p>Publica el objeto que perdiste o encontraste con una foto.</p></div></div>
+            <div class="col-md-4"><div class="lf-step"><div class="lf-step__icon">🎯</div><h5>2. Coincidencias</h5><p>El sistema busca automáticamente posibles emparejamientos.</p></div></div>
+            <div class="col-md-4"><div class="lf-step"><div class="lf-step__icon">🤝</div><h5>3. Reúne</h5><p>Contacta y devuelve el objeto a su dueño.</p></div></div>
+        </div>
+    </div>
+}

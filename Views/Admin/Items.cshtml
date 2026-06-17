@@ -1,0 +1,156 @@
+@model AdminItemsVm
+@{
+    ViewData["Title"] = "Gestión de objetos";
+    string[] statuses = { ItemStatus.Lost, ItemStatus.Found, ItemStatus.Returned };
+    string StatusLabel(string s) => s switch
+    {
+        ItemStatus.Lost => "Perdidos",
+        ItemStatus.Found => "Encontrados",
+        ItemStatus.Returned => "Devueltos",
+        _ => s
+    };
+}
+
+<!-- Encabezado + migas -->
+<nav class="lf-breadcrumb" aria-label="Ruta de navegación">
+    <a asp-action="Dashboard">Panel</a> <span aria-hidden="true">/</span> <span>Gestión de objetos</span>
+</nav>
+
+<div class="lf-section-head d-flex justify-content-between align-items-end flex-wrap gap-2">
+    <div>
+        <h1 class="lf-h1">📋 Gestión de objetos</h1>
+        <p class="lf-sub mb-0">Busca, filtra y administra todos los objetos publicados en la plataforma.</p>
+    </div>
+    <span class="lf-count-badge">@Model.TotalCount resultado@(Model.TotalCount == 1 ? "" : "s")</span>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert lf-alert lf-alert--success alert-dismissible fade show" role="alert">
+        @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+    </div>
+}
+
+<!-- Filtros -->
+<form method="get" class="lf-filter">
+    <div class="row g-2 align-items-center">
+        <div class="col-md-5">
+            <input type="text" name="search" class="form-control" placeholder="🔍 Buscar por título o descripción..." value="@Model.Search" />
+        </div>
+        <div class="col-md-3">
+            <select name="status" class="form-select">
+                <option value="">Todos los estados</option>
+                @foreach (var s in statuses)
+                {
+                    if (s == Model.Status)
+                    {
+                        <option value="@s" selected>@StatusLabel(s)</option>
+                    }
+                    else
+                    {
+                        <option value="@s">@StatusLabel(s)</option>
+                    }
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <select name="category" class="form-select">
+                @foreach (var c in ItemCategories.WithAny)
+                {
+                    if (c == Model.Category)
+                    {
+                        <option value="@c" selected>@c</option>
+                    }
+                    else
+                    {
+                        <option value="@c">@c</option>
+                    }
+                }
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-grow-1">Filtrar</button>
+            <a asp-action="Items" class="btn btn-ghost" title="Limpiar filtros">✕</a>
+        </div>
+    </div>
+</form>
+
+<!-- Tabla -->
+<div class="lf-panel mt-3">
+    <div class="lf-panel__body p-0">
+        @if (!Model.Items.Any())
+        {
+            <div class="lf-empty m-3">
+                <div class="lf-empty__icon">🗂️</div>
+                <h4>Sin resultados</h4>
+                <p>No hay objetos que coincidan con los filtros aplicados.</p>
+                <a asp-action="Items" class="btn btn-ghost btn-sm">Limpiar filtros</a>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table lf-table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Objeto</th>
+                            <th>Categoría</th>
+                            <th>Estado</th>
+                            <th>Reportado por</th>
+                            <th>Fecha</th>
+                            <th class="text-end">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.Items)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="lf-cell-item">
+                                        <div class="lf-thumb lf-thumb--sm">
+                                            @if (!string.IsNullOrEmpty(item.ImageUrl))
+                                            {
+                                                <img src="@item.ImageUrl" alt="@item.Title" />
+                                            }
+                                            else
+                                            {
+                                                <span aria-hidden="true">📦</span>
+                                            }
+                                        </div>
+                                        <div>
+                                            <div class="fw-semibold">@item.Title</div>
+                                            <small class="text-muted">#@item.Id</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>@item.Category</td>
+                                <td>
+                                    @switch (item.Status)
+                                    {
+                                        case ItemStatus.Lost: <span class="lf-pill lf-pill--lost">Perdido</span> break;
+                                        case ItemStatus.Found: <span class="lf-pill lf-pill--found">Encontrado</span> break;
+                                        default: <span class="lf-pill lf-pill--returned">Devuelto</span> break;
+                                    }
+                                </td>
+                                <td>@item.ReportedByName</td>
+                                <td>@item.CreatedAt.ToShortDateString()</td>
+                                <td>
+                                    <div class="d-flex gap-1 justify-content-end">
+                                        <a asp-controller="Items" asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-ghost">Ver</a>
+                                        <form asp-action="DeleteItem" asp-route-id="@item.Id" method="post"
+                                              onsubmit="return confirm('¿Eliminar este objeto? Esta acción no se puede deshacer.');">
+                                            <button type="submit" class="btn btn-sm btn-danger">Eliminar</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+<a asp-action="Dashboard" class="btn btn-ghost mt-3">← Volver al panel</a>

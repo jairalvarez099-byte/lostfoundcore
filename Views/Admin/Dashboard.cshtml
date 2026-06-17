@@ -1,0 +1,189 @@
+@model AdminDashboardVm
+@{
+    ViewData["Title"] = "Panel de administrador";
+}
+
+@functions {
+    string Ago(DateTime dt)
+    {
+        var span = DateTime.Now - dt;
+        if (span.TotalMinutes < 1) return "hace instantes";
+        if (span.TotalMinutes < 60) return $"hace {(int)span.TotalMinutes} min";
+        if (span.TotalHours < 24) return $"hace {(int)span.TotalHours} h";
+        if (span.TotalDays < 30) return $"hace {(int)span.TotalDays} d";
+        return dt.ToShortDateString();
+    }
+}
+
+<!-- Encabezado de bienvenida -->
+<section class="lf-admin-hero">
+    <div class="lf-admin-hero__text">
+        <span class="lf-admin-hero__eyebrow">Panel de administración</span>
+        <h1 class="lf-admin-hero__title">Hola de nuevo, @Model.AdminName 👋</h1>
+        <p class="lf-admin-hero__sub">
+            Aquí tienes el resumen del sistema al @DateTime.Now.ToString("dd 'de' MMMM, yyyy").
+            Supervisa los reportes, revisa las coincidencias y gestiona los objetos publicados.
+        </p>
+    </div>
+    <div class="lf-admin-hero__actions">
+        <a asp-action="Items" class="btn btn-light">📋 Gestionar objetos</a>
+        <a asp-controller="Items" asp-action="Index" class="btn btn-ghost btn-ghost--onhero">🔍 Ver sitio público</a>
+    </div>
+</section>
+
+<!-- KPIs principales -->
+<h2 class="lf-h2 lf-block-title">Métricas del sistema</h2>
+<p class="lf-sub mb-3">Una vista rápida del estado general de la plataforma.</p>
+
+<div class="lf-kpi-grid">
+    <div class="lf-kpi">
+        <div class="lf-kpi__icon lf-kpi__icon--primary">📦</div>
+        <div>
+            <div class="lf-kpi__num">@Model.TotalItems</div>
+            <div class="lf-kpi__label">Total de objetos</div>
+            <div class="lf-kpi__hint">registrados en el sistema</div>
+        </div>
+    </div>
+    <div class="lf-kpi">
+        <div class="lf-kpi__icon lf-kpi__icon--amber">🔎</div>
+        <div>
+            <div class="lf-kpi__num">@Model.ActiveItems</div>
+            <div class="lf-kpi__label">Objetos activos</div>
+            <div class="lf-kpi__hint">@Model.LostItems perdidos · @Model.FoundItems encontrados</div>
+        </div>
+    </div>
+    <div class="lf-kpi">
+        <div class="lf-kpi__icon lf-kpi__icon--emerald">✅</div>
+        <div>
+            <div class="lf-kpi__num">@Model.ReturnedItems</div>
+            <div class="lf-kpi__label">Devueltos</div>
+            <div class="lf-kpi__hint">reunidos con su dueño</div>
+        </div>
+    </div>
+    <div class="lf-kpi">
+        <div class="lf-kpi__icon lf-kpi__icon--rose">🎯</div>
+        <div>
+            <div class="lf-kpi__num">@Model.TotalMatches</div>
+            <div class="lf-kpi__label">Coincidencias</div>
+            <div class="lf-kpi__hint">@Model.PendingMatches pendientes de revisar</div>
+        </div>
+    </div>
+    <div class="lf-kpi">
+        <div class="lf-kpi__icon lf-kpi__icon--sky">👥</div>
+        <div>
+            <div class="lf-kpi__num">@Model.TotalUsers</div>
+            <div class="lf-kpi__label">Usuarios</div>
+            <div class="lf-kpi__hint">cuentas registradas</div>
+        </div>
+    </div>
+    <div class="lf-kpi">
+        <div class="lf-kpi__icon lf-kpi__icon--violet">📅</div>
+        <div>
+            <div class="lf-kpi__num">@Model.TodayItems</div>
+            <div class="lf-kpi__label">Reportes hoy</div>
+            <div class="lf-kpi__hint">en las últimas 24 horas</div>
+        </div>
+    </div>
+</div>
+
+<!-- Tasa de resolución -->
+<div class="lf-panel mt-4">
+    <div class="lf-panel__body">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+            <div>
+                <h3 class="lf-block-title mb-0">Tasa de resolución</h3>
+                <p class="lf-sub mb-0">Porcentaje de objetos que se devolvieron a su dueño.</p>
+            </div>
+            <div class="lf-rate">@Model.ResolutionRate%</div>
+        </div>
+        <div class="lf-progress" role="progressbar" aria-valuenow="@Model.ResolutionRate" aria-valuemin="0" aria-valuemax="100">
+            <div class="lf-progress__bar" style="width:@(Model.ResolutionRate)%"></div>
+        </div>
+        <p class="lf-sub mt-2 mb-0">@Model.ReturnedItems de @Model.TotalItems objetos resueltos.</p>
+    </div>
+</div>
+
+<!-- Actividad reciente -->
+<div class="row g-4 mt-1">
+    <div class="col-lg-6">
+        <div class="lf-panel h-100">
+            <div class="lf-panel__head lf-panel__head--soft">
+                <h3 class="mb-0">🆕 Últimos objetos reportados</h3>
+            </div>
+            <div class="lf-panel__body">
+                @if (!Model.RecentItems.Any())
+                {
+                    <p class="lf-sub mb-0">Aún no hay objetos reportados.</p>
+                }
+                else
+                {
+                    <ul class="lf-feed">
+                        @foreach (var item in Model.RecentItems)
+                        {
+                            <li class="lf-feed__item">
+                                <div class="lf-thumb">
+                                    @if (!string.IsNullOrEmpty(item.ImageUrl))
+                                    {
+                                        <img src="@item.ImageUrl" alt="@item.Title" />
+                                    }
+                                    else
+                                    {
+                                        <span aria-hidden="true">📦</span>
+                                    }
+                                </div>
+                                <div class="lf-feed__body">
+                                    <a asp-controller="Items" asp-action="Details" asp-route-id="@item.Id" class="lf-feed__title">@item.Title</a>
+                                    <div class="lf-feed__meta">
+                                        @switch (item.Status)
+                                        {
+                                            case ItemStatus.Lost: <span class="lf-pill lf-pill--lost">Perdido</span> break;
+                                            case ItemStatus.Found: <span class="lf-pill lf-pill--found">Encontrado</span> break;
+                                            default: <span class="lf-pill lf-pill--returned">Devuelto</span> break;
+                                        }
+                                        <span class="lf-dot">·</span> @item.Category
+                                        <span class="lf-dot">·</span> @Ago(item.CreatedAt)
+                                    </div>
+                                </div>
+                            </li>
+                        }
+                    </ul>
+                    <a asp-action="Items" class="btn btn-ghost btn-sm mt-3">Ver todos →</a>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="lf-panel h-100">
+            <div class="lf-panel__head lf-panel__head--soft">
+                <h3 class="mb-0">🎯 Coincidencias recientes</h3>
+            </div>
+            <div class="lf-panel__body">
+                @if (!Model.RecentMatches.Any())
+                {
+                    <p class="lf-sub mb-0">Todavía no se han generado coincidencias.</p>
+                }
+                else
+                {
+                    <ul class="lf-feed">
+                        @foreach (var m in Model.RecentMatches)
+                        {
+                            <li class="lf-feed__item">
+                                <div class="lf-score-badge">@m.Score%</div>
+                                <div class="lf-feed__body">
+                                    <a asp-controller="Items" asp-action="Matches" asp-route-id="@m.LostItemId" class="lf-feed__title">
+                                        @m.LostTitle <span class="lf-link-arrow">↔</span> @m.FoundTitle
+                                    </a>
+                                    <div class="lf-feed__meta">
+                                        <span class="lf-pill lf-pill--returned">@m.Status</span>
+                                        <span class="lf-dot">·</span> @Ago(m.NotifiedAt)
+                                    </div>
+                                </div>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+</div>

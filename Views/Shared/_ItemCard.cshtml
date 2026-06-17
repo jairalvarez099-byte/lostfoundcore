@@ -1,0 +1,49 @@
+@model ItemCardVm
+@{
+    var isReturned = Model.Status == ItemStatus.Returned;
+    var isLost = Model.Status == ItemStatus.Lost;
+}
+
+<div class="col-md-4 mb-4">
+    <div class="lf-card h-100 @(isReturned ? "lf-card--returned" : "")">
+        @if (isReturned)
+        {
+            <div class="lf-card__ribbon" aria-label="Devuelto">✅ Devuelto el @Model.CreatedAt.ToShortDateString()</div>
+        }
+
+        <div class="lf-card__media">
+            @if (!string.IsNullOrEmpty(Model.ImageUrl))
+            {
+                <img src="@Model.ImageUrl" alt="@Model.Title" loading="lazy" />
+            }
+            else
+            {
+                <div class="lf-card__noimg" aria-hidden="true">📷</div>
+            }
+
+            @if (!isReturned)
+            {
+                <span class="lf-pill @(isLost ? "lf-pill--lost" : "lf-pill--found")"
+                      aria-label="@(isLost ? "Objeto perdido" : "Objeto encontrado")">
+                    @(isLost ? "Perdido" : "Encontrado")
+                </span>
+            }
+        </div>
+
+        <div class="lf-card__body">
+            <h5 class="lf-card__title">@Model.Title</h5>
+            <p class="lf-card__desc">@Model.Description</p>
+            <ul class="lf-meta">
+                <li><span aria-hidden="true">📍</span> @Model.Location</li>
+                <li><span aria-hidden="true">📅</span> @Model.DateLostFound.ToShortDateString()</li>
+                <li><span aria-hidden="true">🏷️</span> @Model.Category</li>
+            </ul>
+        </div>
+
+        <div class="lf-card__footer">
+            <a asp-controller="Items" asp-action="Details" asp-route-id="@Model.Id" class="btn btn-ghost w-100">
+                Ver detalles <span aria-hidden="true">→</span>
+            </a>
+        </div>
+    </div>
+</div>
