@@ -55,9 +55,30 @@
                         </div>
                         <div class="col-md-6 mb-3">
                             <label asp-for="Location" class="form-label"></label>
-                            <input asp-for="Location" class="form-control" required />
+                            <div class="input-group">
+                                <input asp-for="Location" class="form-control" required
+                                       placeholder="Ej.: Plaza Mayor, Madrid" autocomplete="off" />
+                                <button type="button" id="btnSearchLocation" class="btn btn-ghost">🔍 Buscar</button>
+                            </div>
+                            <small id="searchHint" class="text-muted d-block"></small>
                             <span asp-validation-for="Location" class="text-danger"></span>
                         </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label">📍 Ubicación en el mapa</label>
+                        <p class="text-muted small mb-2">
+                            Escribe el nombre o dirección en «Lugar» y pulsa <strong>Buscar</strong> para
+                            ubicarlo en el mapa, o haz clic directamente sobre el mapa. Puedes arrastrar el pin para ajustarlo.
+                        </p>
+                        <div class="mb-2">
+                            <button type="button" id="btnMyLocation" class="btn btn-ghost btn-sm">
+                                🎯 Usar mi ubicación actual
+                            </button>
+                        </div>
+                        <div id="map" style="height: 320px; border-radius: 12px; overflow: hidden; z-index: 0;"></div>
+                        <input asp-for="Latitude" type="hidden" />
+                        <input asp-for="Longitude" type="hidden" />
                     </div>
 
                     <div class="mb-4">
@@ -77,6 +98,121 @@
     </div>
 </div>
 
+@section Styles {
+    <link rel="stylesheet"
+          href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+          crossorigin="" />
+}
+
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+            crossorigin=""></script>
+    <script>
+        (function () {
+            // Centro por defecto (Madrid). Se ajusta a la ubicación del usuario si la concede.
+            const defaultCenter = [40.4168, -3.7038];
+            const latInput = document.getElementById('Latitude');
+            const lngInput = document.getElementById('Longitude');
+            const locInput = document.getElementById('Location');
+
+            const map = L.map('map').setView(defaultCenter, 13);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+            }).addTo(map);
+
+            let marker = null;
+
+            function setPoint(lat, lng, doReverse) {
+                if (marker) {
+                    marker.setLatLng([lat, lng]);
+                } else {
+                    marker = L.marker([lat, lng], { draggable: true }).addTo(map);
+                    marker.on('dragend', function (e) {
+                        const p = e.target.getLatLng();
+                        setPoint(p.lat, p.lng, true);
+                    });
+                }
+                latInput.value = lat.toFixed(6);
+                lngInput.value = lng.toFixed(6);
+                if (doReverse) reverseGeocode(lat, lng);
+            }
+
+            // Rellena el campo «Lugar» con la dirección (mejor esfuerzo, vía Nominatim/OSM)
+            function reverseGeocode(lat, lng) {
+                if (locInput.value.trim() !== '') return; // no sobrescribir lo que el usuario escribió
+                fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`, {
+                    headers: { 'Accept': 'application/json' }
+                })
+                    .then(r => r.ok ? r.json() : null)
+                    .then(data => {
+                        if (data && data.display_name && locInput.value.trim() === '') {
+                            locInput.value = data.display_name;
+                        }
+                    })
+                    .catch(() => { /* sin conexión de geocodificación: el usuario escribe el lugar manualmente */ });
+            }
+
+            // Geocodificación directa: del texto «Lugar» a un punto en el mapa (vía Nominatim/OSM)
+            const hint = document.getElementById('searchHint');
+            function forwardGeocode() {
+                const q = locInput.value.trim();
+                if (q === '') {
+                    hint.textContent = 'Escribe primero un nombre o dirección en «Lugar».';
+                    return;
+                }
+                hint.textContent = '🔎 Buscando ubicación…';
+                fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`, {
+                    headers: { 'Accept': 'application/json' }
+                })
+                    .then(r => r.ok ? r.json() : [])
+                    .then(results => {
+                        if (results && results.length > 0) {
+                            const lat = parseFloat(results[0].lat), lng = parseFloat(results[0].lon);
+                            map.setView([lat, lng], 16);
+                            setPoint(lat, lng, false); // no sobrescribir lo que escribió el usuario
+                            hint.textContent = '✅ Ubicación marcada en el mapa. Arrastra el pin para ajustarla.';
+                        } else {
+                            hint.textContent = '⚠️ No se encontró esa dirección. Prueba a marcarla en el mapa.';
+                        }
+                    })
+                    .catch(() => {
+                        hint.textContent = '⚠️ No se pudo buscar la dirección. Marca el lugar en el mapa.';
+                    });
+            }
+
+            document.getElementById('btnSearchLocation').addEventListener('click', forwardGeocode);
+            // Buscar al pulsar Enter en el campo «Lugar» (sin enviar el formulario)
+            locInput.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    forwardGeocode();
+                }
+            });
+
+            map.on('click', function (e) {
+                setPoint(e.latlng.lat, e.latlng.lng, true);
+            });
+
+            document.getElementById('btnMyLocation').addEventListener('click', function () {
+                if (!navigator.geolocation) {
+                    alert('Tu navegador no permite geolocalización. Marca el lugar en el mapa.');
+                    return;
+                }
+                navigator.geolocation.getCurrentPosition(function (pos) {
+                    const lat = pos.coords.latitude, lng = pos.coords.longitude;
+                    map.setView([lat, lng], 16);
+                    setPoint(lat, lng, true);
+                }, function () {
+                    alert('No se pudo obtener tu ubicación. Marca el lugar en el mapa.');
+                });
+            });
+
+            // Recalcular tamaño tras el render (evita el mapa "gris")
+            setTimeout(() => map.invalidateSize(), 200);
+        })();
+    </script>
 }

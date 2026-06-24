@@ -59,6 +59,23 @@
                     </div>
                 </div>
 
+                @{
+                    var hasCoords = Model.Latitude.HasValue && Model.Longitude.HasValue;
+                    var showMap = hasCoords || !string.IsNullOrWhiteSpace(Model.Location);
+                }
+                @if (showMap)
+                {
+                    <div class="mt-4">
+                        <h5 class="mb-2">📍 Ubicación en el mapa</h5>
+                        <div id="map"
+                             data-lat="@(hasCoords ? Model.Latitude!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) : "")"
+                             data-lng="@(hasCoords ? Model.Longitude!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) : "")"
+                             data-location="@Model.Location"
+                             style="height: 320px; border-radius: 12px; overflow: hidden; z-index: 0;"></div>
+                        <small id="mapHint" class="text-muted d-block mt-1"></small>
+                    </div>
+                }
+
                 <div class="d-flex gap-2 mt-4 flex-wrap">
                     <a asp-action="Index" class="btn btn-ghost">← Volver al listado</a>
                     <a asp-action="Matches" asp-route-id="@Model.Id" class="btn btn-warning">🎯 Ver coincidencias</a>
@@ -90,3 +107,87 @@
         </div>
     </div>
 </div>
+
+@section Styles {
+    @if (showMap)
+    {
+        <link rel="stylesheet"
+              href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+              integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+              crossorigin="" />
+    }
+}
+
+@section Scripts {
+    @if (showMap)
+    {
+        <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+                integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+                crossorigin=""></script>
+        <script>
+            (function () {
+                const el = document.getElementById('map');
+                if (!el) return;
+                const hint = document.getElementById('mapHint');
+
+                const map = L.map('map').setView([40.4168, -3.7038], 5);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    maxZoom: 19,
+                    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+                }).addTo(map);
+                setTimeout(() => map.invalidateSize(), 200);
+
+                function showAt(lat, lng) {
+                    map.setView([lat, lng], 16);
+                    L.marker([lat, lng]).addTo(map);
+                    setTimeout(() => map.invalidateSize(), 200);
+                }
+
+                const lat = parseFloat(el.dataset.lat), lng = parseFloat(el.dataset.lng);
+                if (!isNaN(lat) && !isNaN(lng)) {
+                    // El objeto tiene coordenadas guardadas
+                    showAt(lat, lng);
+                } else {
+                    // Sin coordenadas: ubicar a partir del texto «Lugar» (geocodificación vía OSM).
+                    const q = (el.dataset.location || '').trim();
+                    if (q === '') return;
+                    hint.textContent = '🔎 Localizando «' + q + '» en el mapa…';
+
+                    // Genera consultas de respaldo cada vez más simples quitando la primera palabra,
+                    // para mostrar al menos la zona aproximada si la frase completa no se encuentra.
+                    const words = q.split(/\s+/);
+                    const queries = [];
+                    for (let i = 0; i < words.length && i < 4; i++) {
+                        queries.push(words.slice(i).join(' '));
+                    }
+
+                    function tryGeocode(idx) {
+                        if (idx >= queries.length) {
+                            hint.textContent = '⚠️ No se pudo ubicar «' + q + '» en el mapa. Revisa que el lugar esté bien escrito.';
+                            return;
+                        }
+                        const term = queries[idx];
+                        fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(term)}`, {
+                            headers: { 'Accept': 'application/json' }
+                        })
+                            .then(r => r.ok ? r.json() : [])
+                            .then(results => {
+                                if (results && results.length > 0) {
+                                    showAt(parseFloat(results[0].lat), parseFloat(results[0].lon));
+                                    hint.textContent = (idx === 0)
+                                        ? '📍 Ubicación según «' + q + '».'
+                                        : '📍 Ubicación aproximada (zona de «' + term + '»).';
+                                } else {
+                                    tryGeocode(idx + 1);
+                                }
+                            })
+                            .catch(() => {
+                                hint.textContent = '⚠️ No se pudo cargar la ubicación en el mapa.';
+                            });
+                    }
+                    tryGeocode(0);
+                }
+            })();
+        </script>
+    }
+}

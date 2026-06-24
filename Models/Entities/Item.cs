@@ -33,6 +33,12 @@ public class Item
     [Display(Name = "Lugar")]
     public string Location { get; set; } = string.Empty;
 
+    [Display(Name = "Latitud")]
+    public double? Latitude { get; set; }
+
+    [Display(Name = "Longitud")]
+    public double? Longitude { get; set; }
+
     [Display(Name = "Imagen")]
     public string? ImageUrl { get; set; }
 

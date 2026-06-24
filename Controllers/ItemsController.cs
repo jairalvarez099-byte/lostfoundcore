@@ -27,6 +27,13 @@ public class ItemsController : Controller
 
     private string? CurrentUserId => User.FindFirstValue(ClaimTypes.NameIdentifier);
 
+    // Coordenadas enviadas por el mapa (formato invariante: punto decimal)
+    private static double? ParseInvariantCoord(string? value)
+        => double.TryParse(value, System.Globalization.NumberStyles.Float,
+                           System.Globalization.CultureInfo.InvariantCulture, out var d)
+            ? d
+            : null;
+
     // GET: Items (página pública - objetos NO devueltos)
     [AllowAnonymous]
     public async Task<IActionResult> Index(string? search, string? category)
@@ -97,6 +104,13 @@ public class ItemsController : Controller
         ModelState.Remove(nameof(Item.UserId));
         ModelState.Remove(nameof(Item.User));
 
+        // Las coordenadas las genera el mapa (JS) siempre con punto decimal.
+        // Se parsean con cultura invariante para no depender de la cultura del servidor.
+        item.Latitude = ParseInvariantCoord(Request.Form["Latitude"]);
+        item.Longitude = ParseInvariantCoord(Request.Form["Longitude"]);
+        ModelState.Remove(nameof(Item.Latitude));
+        ModelState.Remove(nameof(Item.Longitude));
+
         // Validación de imagen
         if (image is { Length: > 0 })
         {
@@ -149,6 +163,8 @@ public class ItemsController : Controller
                 Category = i.Category,
                 Status = i.Status,
                 Location = i.Location,
+                Latitude = i.Latitude,
+                Longitude = i.Longitude,
                 ImageUrl = i.ImageUrl,
                 DateLostFound = i.DateLostFound,
                 CreatedAt = i.CreatedAt,

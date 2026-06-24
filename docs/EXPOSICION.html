@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lost &amp; Found — Exposición C#</title>
+<style>
+  :root{
+    --bg:#0f172a; --bg2:#1e293b; --card:#1e293b; --accent:#38bdf8;
+    --accent2:#a78bfa; --ok:#34d399; --warn:#fbbf24; --bad:#f87171;
+    --text:#e2e8f0; --muted:#94a3b8; --line:#334155;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:radial-gradient(1200px 700px at 80% -10%,#1e293b 0%,var(--bg) 55%);
+    color:var(--text); overflow:hidden;
+  }
+  .deck{position:relative;height:100vh;width:100vw}
+  .slide{
+    position:absolute;inset:0;display:none;flex-direction:column;
+    padding:5vh 7vw 9vh; opacity:0; transition:opacity .35s ease;
+    overflow-y:auto;
+  }
+  .slide.active{display:flex;opacity:1}
+  h1{font-size:clamp(2rem,5vw,3.6rem);line-height:1.05;letter-spacing:-1px}
+  h2{font-size:clamp(1.5rem,3.4vw,2.4rem);margin-bottom:.6em;letter-spacing:-.5px}
+  .kicker{color:var(--accent);font-weight:700;text-transform:uppercase;letter-spacing:3px;font-size:.85rem;margin-bottom:1rem}
+  p,li{font-size:clamp(1rem,1.7vw,1.3rem);line-height:1.55;color:var(--text)}
+  .muted{color:var(--muted)}
+  ul{margin:.4em 0 .4em 1.2em}
+  li{margin:.45em 0}
+  .grad{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .center{justify-content:center;align-items:center;text-align:center}
+  .grid{display:grid;gap:1.1rem}
+  .g2{grid-template-columns:1fr 1fr}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g4{grid-template-columns:repeat(4,1fr)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:1.2rem 1.3rem}
+  .card h3{color:var(--accent);font-size:1.15rem;margin-bottom:.4rem}
+  .card.p{border-color:#7c3aed55}
+  .card.p h3{color:var(--accent2)}
+  .pill{display:inline-block;background:#0b1220;border:1px solid var(--line);color:var(--accent);
+    border-radius:999px;padding:.3em .9em;font-size:.85rem;margin:.2em .3em .2em 0;font-weight:600}
+  code,.mono{font-family:"SF Mono",Menlo,Consolas,monospace}
+  pre{background:#0b1220;border:1px solid var(--line);border-radius:14px;padding:1.1rem 1.3rem;
+    overflow:auto;font-size:clamp(.78rem,1.25vw,1rem);line-height:1.5;margin:.6rem 0}
+  pre .c{color:#64748b}        /* comentario */
+  pre .k{color:#c084fc}        /* keyword */
+  pre .s{color:#86efac}        /* string */
+  pre .t{color:#7dd3fc}        /* tipo */
+  pre .n{color:#fbbf24}        /* numero */
+  .flow{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;justify-content:center;margin-top:1rem}
+  .node{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:.7rem 1rem;
+    font-weight:600;font-size:clamp(.8rem,1.4vw,1.05rem);text-align:center}
+  .node small{display:block;color:var(--muted);font-weight:400;font-size:.78em}
+  .arrow{color:var(--accent);font-size:1.6rem;font-weight:700}
+  .badge{font-size:.8rem;color:var(--bg);background:var(--accent);padding:.15em .6em;border-radius:6px;font-weight:700}
+  .footer{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:space-between;
+    align-items:center;padding:.7rem 1.4rem;font-size:.8rem;color:var(--muted);
+    background:linear-gradient(0deg,#0f172aee,transparent)}
+  .bar{position:fixed;top:0;left:0;height:4px;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .3s}
+  .nav{display:flex;gap:.5rem}
+  .nav button{background:var(--card);border:1px solid var(--line);color:var(--text);
+    border-radius:8px;padding:.3em .7em;cursor:pointer;font-size:.85rem}
+  .nav button:hover{border-color:var(--accent)}
+  .tag{color:var(--ok)} .tagw{color:var(--warn)} .tagb{color:var(--bad)}
+  .big{font-size:clamp(2.4rem,6vw,4rem);font-weight:800}
+  .lead{font-size:clamp(1.1rem,2.2vw,1.6rem);color:var(--muted);max-width:60ch}
+  .scorebar{height:14px;border-radius:999px;background:#0b1220;border:1px solid var(--line);overflow:hidden;margin:.3rem 0 .8rem}
+  .scorebar > span{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+  table{border-collapse:collapse;width:100%;font-size:clamp(.85rem,1.4vw,1.05rem)}
+  td,th{border:1px solid var(--line);padding:.55rem .7rem;text-align:left}
+  th{background:#0b1220;color:var(--accent)}
+  .hint{position:fixed;bottom:46px;right:18px;color:var(--muted);font-size:.78rem;opacity:.7}
+</style>
+</head>
+<body>
+<div class="bar" id="bar"></div>
+<div class="deck" id="deck">
+
+<!-- 1 PORTADA -->
+<section class="slide active center">
+  <div class="kicker">Proyecto ASP.NET Core · .NET 10</div>
+  <h1>Sistema <span class="grad">Lost &amp; Found</span><br>Objetos Perdidos y Encontrados</h1>
+  <p class="lead" style="margin-top:1.4rem">Una aplicación web que conecta a quien <b>perdió</b> algo con quien lo <b>encontró</b>, usando un motor de coincidencias automático.</p>
+  <div style="margin-top:2rem">
+    <span class="pill">C#</span><span class="pill">ASP.NET Core MVC</span><span class="pill">Entity Framework Core</span>
+    <span class="pill">SQLite</span><span class="pill">Identity</span><span class="pill">Bootstrap 5</span>
+  </div>
+  <p class="muted" style="margin-top:2rem">Exposición de clase · <span class="mono">http://localhost:5080</span></p>
+</section>
+
+<!-- 2 EL PROBLEMA -->
+<section class="slide">
+  <div class="kicker">El problema y la solución</div>
+  <h2>¿Qué resuelve la aplicación?</h2>
+  <div class="grid g2" style="margin-top:.5rem">
+    <div class="card">
+      <h3>😟 El problema</h3>
+      <ul>
+        <li>Alguien <b>pierde</b> un objeto (mochila, teléfono, billetera…).</li>
+        <li>Otra persona lo <b>encuentra</b>, pero no sabe de quién es.</li>
+        <li>No hay un lugar central donde cruzar esa información.</li>
+      </ul>
+    </div>
+    <div class="card p">
+      <h3>✅ La solución</h3>
+      <ul>
+        <li>Una web donde se <b>publican</b> los objetos perdidos y encontrados.</li>
+        <li>El sistema <b>compara automáticamente</b> y sugiere coincidencias.</li>
+        <li>Un panel de <b>administración</b> controla todo el sistema.</li>
+      </ul>
+    </div>
+  </div>
+  <p class="muted" style="margin-top:1.2rem">Es un proyecto real, multiplataforma (corre en Mac, Linux y Windows), con base de datos y usuarios.</p>
+</section>
+
+<!-- 3 STACK -->
+<section class="slide">
+  <div class="kicker">Tecnologías usadas</div>
+  <h2>El "stack" tecnológico</h2>
+  <div class="grid g3" style="margin-top:.3rem">
+    <div class="card"><h3>C# + .NET 10</h3><p class="muted">Lenguaje y plataforma de ejecución. Todo el backend está escrito en C#.</p></div>
+    <div class="card"><h3>ASP.NET Core MVC</h3><p class="muted">Framework web. Organiza el código en Modelo–Vista–Controlador.</p></div>
+    <div class="card"><h3>Entity Framework Core</h3><p class="muted">ORM: traduce clases de C# a tablas de base de datos. Sin escribir SQL a mano.</p></div>
+    <div class="card"><h3>SQLite</h3><p class="muted">Base de datos en un solo archivo (<span class="mono">app.db</span>). No requiere servidor.</p></div>
+    <div class="card"><h3>ASP.NET Identity</h3><p class="muted">Sistema de registro, login, contraseñas y roles ya probado y seguro.</p></div>
+    <div class="card"><h3>Razor + Bootstrap 5</h3><p class="muted">Vistas HTML dinámicas con C# incrustado, y diseño responsivo.</p></div>
+  </div>
+</section>
+
+<!-- 4 MVC -->
+<section class="slide">
+  <div class="kicker">Arquitectura</div>
+  <h2>Patrón <span class="grad">MVC</span> — separación de responsabilidades</h2>
+  <div class="grid g3" style="margin-top:.3rem">
+    <div class="card"><h3>📦 Model (Modelo)</h3><p class="muted">Los <b>datos</b> y las reglas. Entidades (<span class="mono">Item</span>, <span class="mono">Match</span>, <span class="mono">User</span>) y lógica de negocio.</p></div>
+    <div class="card"><h3>🖥️ View (Vista)</h3><p class="muted">Lo que <b>ve el usuario</b>. Archivos Razor (<span class="mono">.cshtml</span>) que generan el HTML.</p></div>
+    <div class="card"><h3>🎮 Controller (Controlador)</h3><p class="muted">El <b>director de tráfico</b>. Recibe la petición, usa el modelo y elige la vista.</p></div>
+  </div>
+  <h2 style="margin-top:1.6rem;font-size:1.3rem">¿Por qué separar así?</h2>
+  <ul>
+    <li>Cada parte tiene <b>una sola responsabilidad</b> → más fácil de leer y mantener.</li>
+    <li>Se puede cambiar el diseño (View) sin tocar la lógica (Controller/Model).</li>
+    <li>Es el estándar de la industria para aplicaciones web en .NET.</li>
+  </ul>
+</section>
+
+<!-- 5 ESTRUCTURA -->
+<section class="slide">
+  <div class="kicker">Organización del proyecto</div>
+  <h2>Estructura de carpetas</h2>
+<pre>
+LostFoundCore/
+├─ <span class="t">Program.cs</span>            <span class="c">// Arranque: configura todo y enciende la app</span>
+├─ <span class="t">Controllers/</span>          <span class="c">// Reciben las peticiones HTTP</span>
+│    Home · Account · Items · Admin
+├─ <span class="t">Models/</span>               <span class="c">// Clases de datos</span>
+│    Entities/   <span class="c">// Tablas (Item, Match, ApplicationUser)</span>
+│    ViewModels/ <span class="c">// Datos que viajan a las vistas</span>
+│    Constants.cs <span class="c">// Estados y categorías (sin "magic strings")</span>
+├─ <span class="t">Services/</span>             <span class="c">// Lógica reutilizable</span>
+│    MatchingService.cs <span class="c">// ⭐ Motor de coincidencias</span>
+├─ <span class="t">Data/</span>                 <span class="c">// Acceso a datos</span>
+│    ApplicationDbContext.cs · SeedData.cs
+├─ <span class="t">Migrations/</span>           <span class="c">// Esquema de la base de datos (EF Core)</span>
+├─ <span class="t">Views/</span>                <span class="c">// Interfaz (Razor + Bootstrap)</span>
+└─ <span class="t">wwwroot/</span>              <span class="c">// CSS, JS, imágenes subidas</span>
+</pre>
+</section>
+
+<!-- 6 FLUJO PETICION -->
+<section class="slide">
+  <div class="kicker">¿Cómo funciona por dentro?</div>
+  <h2>El viaje de una petición HTTP</h2>
+  <div class="flow">
+    <div class="node">🌐 Navegador<small>el usuario hace clic</small></div>
+    <div class="arrow">→</div>
+    <div class="node">🛣️ Routing<small>¿qué controlador?</small></div>
+    <div class="arrow">→</div>
+    <div class="node">🎮 Controller<small>Items / Account…</small></div>
+  </div>
+  <div class="flow">
+    <div class="node">🧠 Service<small>lógica de negocio</small></div>
+    <div class="arrow">→</div>
+    <div class="node">🗄️ DbContext<small>EF Core ↔ SQLite</small></div>
+    <div class="arrow">→</div>
+    <div class="node">📦 ViewModel<small>datos preparados</small></div>
+    <div class="arrow">→</div>
+    <div class="node">🖥️ View<small>genera el HTML</small></div>
+  </div>
+  <p class="muted" style="margin-top:1.4rem;text-align:center">Ejemplo: <span class="mono">GET /Items/Create</span> → <span class="mono">ItemsController.Create()</span> → devuelve la vista <span class="mono">Create.cshtml</span> con el formulario.</p>
+</section>
+
+<!-- 7 PROGRAM.CS -->
+<section class="slide">
+  <div class="kicker">El punto de arranque</div>
+  <h2><span class="mono">Program.cs</span> — se configura todo aquí</h2>
+<pre>
+<span class="c">// 1) Base de datos SQLite con Entity Framework Core</span>
+builder.Services.<span class="t">AddDbContext</span>&lt;ApplicationDbContext&gt;(o =&gt;
+    o.UseSqlite(connectionString));
+
+<span class="c">// 2) Sistema de usuarios y roles (Identity)</span>
+builder.Services.<span class="t">AddDefaultIdentity</span>&lt;ApplicationUser&gt;(...)
+       .AddRoles&lt;IdentityRole&gt;()
+       .AddEntityFrameworkStores&lt;ApplicationDbContext&gt;();
+
+<span class="c">// 3) Inyección de Dependencias: registramos nuestro servicio</span>
+builder.Services.<span class="t">AddScoped</span>&lt;IMatchingService, MatchingService&gt;();
+
+<span class="c">// 4) Al arrancar: crea la BD y el usuario administrador</span>
+<span class="k">await</span> SeedData.InitializeAsync(scope.ServiceProvider);
+</pre>
+  <p class="muted"><b>Inyección de Dependencias (DI):</b> en vez de crear los objetos con <span class="mono">new</span>, los pedimos en el constructor y .NET nos los entrega. Código desacoplado y fácil de probar.</p>
+</section>
+
+<!-- 8 MODELO DE DATOS -->
+<section class="slide">
+  <div class="kicker">Modelo de datos</div>
+  <h2>Las 3 entidades principales</h2>
+  <div class="grid g3" style="margin-top:.2rem">
+    <div class="card">
+      <h3>Item (Objeto)</h3>
+      <p class="muted mono" style="font-size:.95rem">Id, Title, Description,<br>Category, Status,<br>Location, ImageUrl,<br>DateLostFound, UserId</p>
+      <p style="margin-top:.5rem">Cada objeto publicado.</p>
+    </div>
+    <div class="card p">
+      <h3>Match (Coincidencia)</h3>
+      <p class="muted mono" style="font-size:.95rem">Id, LostItemId,<br>FoundItemId,<br>MatchScore, Status,<br>NotifiedAt</p>
+      <p style="margin-top:.5rem">Une un perdido con un encontrado.</p>
+    </div>
+    <div class="card">
+      <h3>ApplicationUser</h3>
+      <p class="muted mono" style="font-size:.95rem">Id, Email, Password,<br>FirstName, LastName,<br>Phone, Roles…</p>
+      <p style="margin-top:.5rem">El usuario (extiende Identity).</p>
+    </div>
+  </div>
+  <div class="flow" style="margin-top:1.3rem">
+    <div class="node">User <small>1</small></div><div class="arrow">──&lt;</div>
+    <div class="node">Item <small>muchos</small></div><div class="arrow">&gt;──</div>
+    <div class="node">Match <small>une 2 items</small></div>
+  </div>
+  <p class="muted" style="text-align:center;margin-top:.6rem">Un usuario publica muchos objetos; una coincidencia relaciona dos objetos (el perdido y el encontrado).</p>
+</section>
+
+<!-- 9 EF CORE -->
+<section class="slide">
+  <div class="kicker">De clases C# a tablas SQL</div>
+  <h2>Entity Framework Core &amp; Migraciones</h2>
+  <div class="grid g2">
+    <div>
+<pre>
+<span class="k">public class</span> <span class="t">Item</span>
+{
+    [<span class="t">Key</span>]
+    <span class="k">public int</span> Id { get; set; }
+
+    [<span class="t">Required</span>]
+    <span class="k">public string</span> Title { get; set; }
+
+    <span class="k">public string</span> Status { get; set; }
+    <span class="c">// Lost, Found, Returned</span>
+
+    <span class="k">public string?</span> UserId { get; set; }
+    <span class="k">public virtual</span> ApplicationUser? User;
+}
+</pre>
+    </div>
+    <div>
+      <p><b>EF Core es un ORM:</b> convierte automáticamente esta clase en una tabla SQL.</p>
+      <ul>
+        <li><span class="mono">[Key]</span> → clave primaria.</li>
+        <li><span class="mono">[Required]</span> → campo obligatorio (valida en formularios).</li>
+        <li>Las <b>Migraciones</b> guardan la "foto" del esquema y crean/actualizan la BD.</li>
+        <li>Consultas con <b>LINQ</b> en vez de SQL: <span class="mono">_db.Items.Where(...)</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 10 CONSTANTS -->
+<section class="slide">
+  <div class="kicker">Buena práctica</div>
+  <h2>Constantes: adiós a los "magic strings"</h2>
+  <div class="grid g2">
+    <div>
+<pre>
+<span class="k">public static class</span> <span class="t">ItemStatus</span>
+{
+    <span class="k">public const string</span> Lost = <span class="s">"Lost"</span>;
+    <span class="k">public const string</span> Found = <span class="s">"Found"</span>;
+    <span class="k">public const string</span> Returned = <span class="s">"Returned"</span>;
+}
+
+<span class="k">public static class</span> <span class="t">ItemCategories</span>
+{
+    <span class="k">public static readonly string[]</span> All =
+      { <span class="s">"Mochila"</span>, <span class="s">"Teléfono"</span>, <span class="s">"Billetera"</span>,
+        <span class="s">"Documento"</span>, <span class="s">"Lentes"</span>, <span class="s">"Reloj"</span>, <span class="s">"Otro"</span> };
+}
+</pre>
+    </div>
+    <div>
+      <p>En lugar de escribir <span class="mono tagb">"Lost"</span> repartido por todo el código…</p>
+      <ul>
+        <li>Se define <b>una sola vez</b> como constante.</li>
+        <li>Si hay un error de tipeo, el compilador lo detecta.</li>
+        <li>Hay <b>una única fuente de verdad</b> para estados y categorías.</li>
+        <li>Más fácil de cambiar o traducir en el futuro.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 11 AUTENTICACION -->
+<section class="slide">
+  <div class="kicker">Seguridad de acceso</div>
+  <h2>Registro e inicio de sesión (Identity)</h2>
+  <div class="grid g2">
+    <div>
+<pre>
+<span class="c">// AccountController — registrar usuario</span>
+<span class="k">var</span> user = <span class="k">new</span> <span class="t">ApplicationUser</span> {
+    UserName = model.Email,
+    Email    = model.Email,
+    FirstName= model.FirstName,
+    LastName = model.LastName,
+    Phone    = model.Phone
+};
+<span class="k">var</span> result = <span class="k">await</span> _userManager
+        .CreateAsync(user, model.Password);
+
+<span class="k">if</span> (result.Succeeded)
+    <span class="k">await</span> _signInManager.SignInAsync(user, ...);
+</pre>
+    </div>
+    <div>
+      <p>ASP.NET <b>Identity</b> se encarga de lo difícil y delicado:</p>
+      <ul>
+        <li>Guarda las contraseñas <b>cifradas (hash)</b>, nunca en texto plano.</li>
+        <li>Gestiona las <b>cookies</b> de sesión.</li>
+        <li>Maneja <b>roles</b> (Usuario / Admin).</li>
+        <li>Extendimos el usuario con <b>Nombre, Apellido y Teléfono</b>.</li>
+      </ul>
+      <p class="muted" style="margin-top:.6rem">No reinventamos la seguridad: usamos un sistema probado.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 12 CREATE ITEM -->
+<section class="slide">
+  <div class="kicker">Funcionalidad central</div>
+  <h2>Publicar un objeto (con imagen)</h2>
+<pre>
+[<span class="t">HttpPost</span>] [<span class="t">ValidateAntiForgeryToken</span>]   <span class="c">// protege contra ataques CSRF</span>
+<span class="k">public async</span> Task&lt;IActionResult&gt; <span class="t">Create</span>(Item item, IFormFile? image)
+{
+    <span class="c">// Validar la imagen: solo JPG/PNG/WebP/GIF y máximo 5 MB</span>
+    <span class="k">if</span> (!AllowedImageExt.Contains(ext)) ModelState.AddModelError(...);
+
+    <span class="k">if</span> (!ModelState.IsValid) <span class="k">return</span> View(item);   <span class="c">// vuelve con errores</span>
+
+    item.UserId    = CurrentUserId;     <span class="c">// el dueño lo pone el SERVIDOR</span>
+    item.CreatedAt = DateTime.Now;
+    _db.Items.Add(item);
+    <span class="k">await</span> _db.SaveChangesAsync();
+
+    <span class="k">await</span> _matching.<span class="t">CheckMatchesAsync</span>(item);  <span class="c">// ⭐ busca coincidencias</span>
+    <span class="k">return</span> RedirectToAction(nameof(Index));
+}
+</pre>
+  <p class="muted">Cada imagen se guarda con un nombre único (<span class="mono">Guid</span>) en <span class="mono">wwwroot/uploads</span>. El usuario dueño se asigna en el servidor, nunca se confía en el formulario.</p>
+</section>
+
+<!-- 13 MATCHING (corazón) -->
+<section class="slide">
+  <div class="kicker">⭐ El corazón del sistema</div>
+  <h2>Motor de coincidencias — <span class="mono">MatchingService</span></h2>
+  <p>Al publicar un objeto, busca automáticamente el <b>estado opuesto</b> en la <b>misma categoría</b> y calcula un <b>puntaje de similitud</b> (0–100).</p>
+<pre>
+<span class="c">// Si el nuevo es "Perdido", busca "Encontrados" (y viceversa)</span>
+<span class="k">var</span> opposite = newItem.Status == ItemStatus.Lost
+                 ? ItemStatus.Found : ItemStatus.Lost;
+
+<span class="k">var</span> candidates = <span class="k">await</span> _db.Items
+    .Where(i =&gt; i.Status == opposite &amp;&amp; i.Category == newItem.Category)
+    .ToListAsync();
+
+<span class="k">foreach</span> (<span class="k">var</span> c <span class="k">in</span> candidates) {
+    <span class="k">var</span> score = CalculateMatchScore(newItem, c);
+    <span class="k">if</span> (score &gt;= <span class="n">50</span>)            <span class="c">// umbral mínimo</span>
+        _db.Matches.Add(<span class="k">new</span> Match { ... MatchScore = score });
+}
+</pre>
+</section>
+
+<!-- 14 SCORING -->
+<section class="slide">
+  <div class="kicker">El algoritmo de puntaje</div>
+  <h2>¿Cómo se calcula la similitud?</h2>
+  <p class="muted">Cada criterio suma puntos. Si el total ≥ 50 → se registra la coincidencia.</p>
+  <div style="margin-top:1rem">
+    <div><b>Misma categoría</b> <span class="badge">+30</span></div>
+    <div class="scorebar"><span style="width:30%"></span></div>
+    <div><b>Palabras comunes en el título</b> <span class="badge">+8 c/u · máx 25</span></div>
+    <div class="scorebar"><span style="width:25%"></span></div>
+    <div><b>Misma ubicación</b> <span class="badge">+25 (parcial +15)</span></div>
+    <div class="scorebar"><span style="width:25%"></span></div>
+    <div><b>Palabras comunes en la descripción</b> <span class="badge">+4 c/u · máx 20</span></div>
+    <div class="scorebar"><span style="width:20%"></span></div>
+  </div>
+  <p style="margin-top:1rem">Ej.: "Mochila negra" perdida en Biblioteca vs "Mochila azul" encontrada en Biblioteca →
+    <span class="tag">30 (categoría) + 8 (mochila) + 25 (biblioteca) = 63 ✓ coincidencia</span></p>
+</section>
+
+<!-- 15 ADMIN -->
+<section class="slide">
+  <div class="kicker">Control del sistema</div>
+  <h2>Panel de administración (rol Admin)</h2>
+  <div class="grid g2">
+    <div>
+<pre>
+[<span class="t">Authorize</span>(Roles = <span class="s">"Admin"</span>)]   <span class="c">// solo administradores</span>
+<span class="k">public class</span> <span class="t">AdminController</span> : Controller
+{
+    <span class="k">public async</span> Task&lt;IActionResult&gt; <span class="t">Dashboard</span>()
+    {
+        vm.TotalItems   = <span class="k">await</span> _db.Items.CountAsync();
+        vm.LostItems    = ...Status == Lost;
+        vm.FoundItems   = ...Status == Found;
+        vm.TotalMatches = <span class="k">await</span> _db.Matches.CountAsync();
+        vm.TotalUsers   = <span class="k">await</span> _db.Users.CountAsync();
+        ...
+    }
+}
+</pre>
+    </div>
+    <div>
+      <p>El atributo <span class="mono">[Authorize(Roles="Admin")]</span> bloquea el acceso a quien no sea administrador.</p>
+      <ul>
+        <li><b>Estadísticas:</b> totales de objetos, perdidos, encontrados, devueltos, usuarios y coincidencias.</li>
+        <li><b>Actividad reciente:</b> últimos objetos y coincidencias.</li>
+        <li><b>Gestión:</b> buscar, filtrar y eliminar cualquier objeto.</li>
+      </ul>
+      <p class="muted">Admin sembrado: <span class="mono">admin@lostfound.com</span></p>
+    </div>
+  </div>
+</section>
+
+<!-- 16 SEGURIDAD -->
+<section class="slide">
+  <div class="kicker">Seguridad aplicada</div>
+  <h2>Buenas prácticas de seguridad</h2>
+  <div class="grid g2">
+    <div class="card"><h3>🔐 [Authorize]</h3><p class="muted">Solo usuarios autenticados publican; <span class="mono">[AllowAnonymous]</span> abre solo lo público (ver lista, login).</p></div>
+    <div class="card"><h3>🛡️ AntiForgeryToken</h3><p class="muted">Cada formulario lleva un token contra ataques CSRF (peticiones falsificadas).</p></div>
+    <div class="card"><h3>👤 Verificación de dueño</h3><p class="muted">Solo el dueño puede editar/eliminar su objeto: <span class="mono">item.UserId == CurrentUserId</span>.</p></div>
+    <div class="card"><h3>✅ Validación de entrada</h3><p class="muted">Tipo y tamaño de imagen, campos obligatorios, datos del servidor no del cliente.</p></div>
+  </div>
+  <p class="muted" style="margin-top:1rem">Además se usan <b>ViewModels</b>: las vistas reciben solo los datos que necesitan, sin exponer las entidades completas de la base de datos.</p>
+</section>
+
+<!-- 17 VISTAS -->
+<section class="slide">
+  <div class="kicker">La interfaz</div>
+  <h2>Vistas Razor + Bootstrap 5</h2>
+  <div class="grid g2">
+    <div>
+<pre>
+<span class="c">@* Razor: C# dentro del HTML *@</span>
+@model ItemsIndexVm
+
+&lt;div class=<span class="s">"row"</span>&gt;
+ @<span class="k">foreach</span> (<span class="k">var</span> item <span class="k">in</span> Model.Items)
+ {
+   &lt;partial name=<span class="s">"_ItemCard"</span>
+            model=<span class="s">"item"</span> /&gt;
+ }
+&lt;/div&gt;
+</pre>
+    </div>
+    <div>
+      <ul>
+        <li><b>Razor</b> mezcla HTML con C# usando <span class="mono">@</span>.</li>
+        <li><b>_Layout.cshtml</b>: plantilla común (menú, pie) para todas las páginas.</li>
+        <li><b>Vistas parciales</b> reutilizables: <span class="mono">_ItemCard</span>, <span class="mono">_SearchFilter</span>, <span class="mono">_LoginPartial</span>.</li>
+        <li><b>Bootstrap 5</b>: diseño responsivo que se adapta a móvil y escritorio.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 18 CICLO DE VIDA -->
+<section class="slide">
+  <div class="kicker">Recorrido completo</div>
+  <h2>Ciclo de vida de un objeto</h2>
+  <div class="flow">
+    <div class="node">📝 Publicado<small>Lost / Found</small></div>
+    <div class="arrow">→</div>
+    <div class="node">🔎 Motor compara<small>busca coincidencias</small></div>
+    <div class="arrow">→</div>
+    <div class="node">🔗 Match<small>score ≥ 50</small></div>
+    <div class="arrow">→</div>
+    <div class="node">🤝 Contacto<small>se reencuentran</small></div>
+    <div class="arrow">→</div>
+    <div class="node">✅ Returned<small>pasa al historial</small></div>
+  </div>
+  <table style="margin-top:1.6rem">
+    <tr><th>Estado</th><th>Significado</th><th>Dónde aparece</th></tr>
+    <tr><td class="mono">Lost</td><td>Objeto perdido, se busca</td><td>Listado público</td></tr>
+    <tr><td class="mono">Found</td><td>Objeto encontrado, espera dueño</td><td>Listado público</td></tr>
+    <tr><td class="mono">Returned</td><td>Devuelto a su dueño</td><td>Historial</td></tr>
+  </table>
+</section>
+
+<!-- 19 COMO EJECUTAR -->
+<section class="slide">
+  <div class="kicker">Demostración</div>
+  <h2>Cómo se ejecuta</h2>
+  <div class="grid g2">
+    <div>
+<pre>
+<span class="c"># macOS / Linux</span>
+./run.sh
+
+<span class="c"># o manualmente</span>
+dotnet run
+</pre>
+      <p class="muted">Al arrancar, <b>solo</b>: crea la base de datos, aplica migraciones y siembra el usuario admin. Sin pasos manuales.</p>
+    </div>
+    <div class="card">
+      <h3>Abrir en el navegador</h3>
+      <p class="mono" style="font-size:1.2rem;color:var(--accent)">http://localhost:5080</p>
+      <hr style="border-color:var(--line);margin:.8rem 0">
+      <p><b>Admin de prueba</b></p>
+      <p class="mono muted">admin@lostfound.com<br>Admin123!</p>
+      <p style="margin-top:.6rem"><b>Usuario nuevo:</b> registrarse en <span class="mono">/Account/Register</span></p>
+    </div>
+  </div>
+</section>
+
+<!-- 20 CIERRE -->
+<section class="slide center">
+  <div class="kicker">Resumen</div>
+  <h1>En una frase…</h1>
+  <p class="lead" style="margin-top:1.2rem">Una app web <b>MVC en C#</b> que usa <b>EF Core + SQLite</b> para los datos, <b>Identity</b> para los usuarios, y un <b>motor de coincidencias</b> propio que conecta automáticamente lo perdido con lo encontrado.</p>
+  <div style="margin-top:1.8rem">
+    <span class="pill">MVC</span><span class="pill">Inyección de dependencias</span><span class="pill">ORM</span>
+    <span class="pill">Identity &amp; Roles</span><span class="pill">Algoritmo de scoring</span><span class="pill">Seguridad</span>
+  </div>
+  <h2 class="grad" style="margin-top:2rem;font-size:2rem">¿Preguntas? &nbsp;¡Gracias!</h2>
+</section>
+
+</div>
+
+<div class="hint">← → para navegar · F pantalla completa</div>
+<div class="footer">
+  <span>Lost &amp; Found · ASP.NET Core MVC · C#</span>
+  <div class="nav">
+    <button onclick="go(-1)">◀ Anterior</button>
+    <span id="counter" class="mono"></span>
+    <button onclick="go(1)">Siguiente ▶</button>
+  </div>
+</div>
+
+<script>
+  const slides=[...document.querySelectorAll('.slide')];
+  let i=0;
+  function show(n){
+    i=Math.max(0,Math.min(slides.length-1,n));
+    slides.forEach((s,k)=>s.classList.toggle('active',k===i));
+    document.getElementById('bar').style.width=((i+1)/slides.length*100)+'%';
+    document.getElementById('counter').textContent=(i+1)+' / '+slides.length;
+  }
+  function go(d){show(i+d)}
+  document.addEventListener('keydown',e=>{
+    if(['ArrowRight',' ','PageDown'].includes(e.key)){go(1);e.preventDefault()}
+    else if(['ArrowLeft','PageUp'].includes(e.key)){go(-1);e.preventDefault()}
+    else if(e.key==='Home')show(0);
+    else if(e.key==='End')show(slides.length-1);
+    else if(e.key.toLowerCase()==='f'){
+      if(!document.fullscreenElement)document.documentElement.requestFullscreen();
+      else document.exitFullscreen();
+    }
+  });
+  show(0);
+</script>
+</body>
+</html>

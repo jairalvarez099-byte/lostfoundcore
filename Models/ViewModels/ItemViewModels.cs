@@ -32,6 +32,8 @@ public class ItemDetailsVm
     public string Category { get; set; } = string.Empty;
     public string Status { get; set; } = string.Empty;
     public string Location { get; set; } = string.Empty;
+    public double? Latitude { get; set; }
+    public double? Longitude { get; set; }
     public string? ImageUrl { get; set; }
     public DateTime DateLostFound { get; set; }
     public DateTime CreatedAt { get; set; }

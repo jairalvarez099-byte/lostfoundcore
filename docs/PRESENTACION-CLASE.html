@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Lost &amp; Found System — Presentación de clase</title>
+<style>
+  :root{
+    --indigo:#4f46e5; --violet:#7c3aed; --ink:#0f172a; --muted:#64748b;
+    --border:#e2e5f0; --bg:#0b1020; --card:#ffffff; --soft:#f6f7fe;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,sans-serif;
+    color:var(--ink);
+    background:radial-gradient(1200px 800px at 20% 0%, #1b2350 0%, var(--bg) 55%);
+    overflow:hidden;
+  }
+
+  /* ---- Estructura de diapositivas ---- */
+  .deck{ height:100vh; width:100vw; position:relative; }
+  .slide{
+    position:absolute; inset:0;
+    display:none; flex-direction:column;
+    padding:5vh 7vw;
+    opacity:0; transform:translateY(14px);
+    transition:opacity .35s ease, transform .35s ease;
+  }
+  .slide.active{ display:flex; opacity:1; transform:translateY(0); }
+  .slide.cover{ justify-content:center; align-items:flex-start; }
+
+  /* tarjeta blanca contenedora para legibilidad */
+  .panel{
+    background:var(--card); border-radius:18px;
+    box-shadow:0 30px 60px rgba(2,6,23,.45);
+    padding:34px 40px; width:100%; max-width:1080px; margin:auto;
+    max-height:84vh; overflow:auto;
+  }
+
+  h1{ font-size:clamp(28px,5vw,52px); line-height:1.05; letter-spacing:-.02em;
+      background:linear-gradient(135deg,#a5b4fc,#c4b5fd); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  h2{ font-size:clamp(20px,3.2vw,34px); color:var(--indigo); letter-spacing:-.01em; margin-bottom:14px; }
+  h2 .n{ color:var(--violet); opacity:.55; font-weight:800; margin-right:10px; }
+  .lead{ color:#c7d2fe; font-size:clamp(15px,2vw,20px); margin-top:14px; max-width:760px; }
+  p,li{ font-size:clamp(14px,1.7vw,18px); line-height:1.5; }
+
+  .cover .badge{ display:inline-block; background:rgba(99,102,241,.18); color:#c7d2fe;
+    border:1px solid rgba(129,140,248,.45); padding:6px 14px; border-radius:999px; font-size:14px; margin-bottom:18px; }
+  .cover .meta{ color:#94a3b8; margin-top:22px; font-size:15px; line-height:1.7; }
+
+  ul{ padding-left:22px; } li{ margin-bottom:10px; }
+  li b{ color:var(--indigo); }
+  .two{ display:grid; grid-template-columns:1fr 1fr; gap:26px; }
+  @media(max-width:820px){ .two{ grid-template-columns:1fr; } }
+
+  .pitch{ background:var(--soft); border-left:4px solid var(--indigo); padding:14px 18px; border-radius:10px; margin-top:8px; }
+  .grid3{ display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:10px; }
+  @media(max-width:820px){ .grid3{ grid-template-columns:1fr; } }
+  .role{ border:1px solid var(--border); border-radius:14px; padding:16px; background:#fff; }
+  .role .ico{ font-size:30px; } .role h3{ color:var(--indigo); margin:6px 0 4px; font-size:19px; }
+  .role p{ color:var(--muted); font-size:14px; }
+
+  .chips{ display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+  .chip{ background:#eef0fd; color:var(--indigo); border-radius:999px; padding:6px 14px; font-size:14px; font-weight:600; }
+
+  table{ border-collapse:collapse; width:100%; margin-top:8px; font-size:15px; }
+  th,td{ border:1px solid var(--border); padding:8px 10px; text-align:left; }
+  th{ background:var(--soft); color:var(--indigo); }
+
+  .score{ list-style:none; padding:0; margin-top:10px; }
+  .score li{ display:flex; align-items:center; gap:12px; margin-bottom:12px; }
+  .bar{ height:14px; border-radius:999px; background:linear-gradient(90deg,var(--indigo),var(--violet)); }
+  .score .lbl{ width:230px; font-size:15px; } .score .pct{ font-weight:700; color:var(--violet); width:48px; }
+
+  .mermaid{ text-align:center; }
+  .mermaid svg{ max-width:100%; height:auto; }
+  .diagcap{ font-size:13px; color:var(--muted); font-weight:700; text-transform:uppercase; letter-spacing:.05em; margin-bottom:8px; }
+
+  /* ---- Controles ---- */
+  .hud{ position:fixed; bottom:18px; right:22px; display:flex; align-items:center; gap:10px; z-index:20; }
+  .hud button{ background:rgba(255,255,255,.1); color:#e2e8f0; border:1px solid rgba(255,255,255,.2);
+    width:40px; height:40px; border-radius:10px; font-size:18px; cursor:pointer; }
+  .hud button:hover{ background:rgba(255,255,255,.22); }
+  .count{ color:#94a3b8; font-size:14px; min-width:56px; text-align:center; }
+  .progress{ position:fixed; top:0; left:0; height:4px; background:linear-gradient(90deg,var(--indigo),var(--violet)); z-index:30; transition:width .35s ease; }
+  .hint{ position:fixed; bottom:20px; left:22px; color:#64748b; font-size:13px; z-index:20; }
+
+  @media print{
+    body{ background:#fff; overflow:visible; }
+    .slide{ display:flex!important; position:relative; opacity:1; transform:none; page-break-after:always; min-height:96vh; }
+    .panel{ box-shadow:none; border:1px solid var(--border); }
+    .hud,.hint,.progress{ display:none; }
+    h1,h2 .n{ color:var(--indigo)!important; -webkit-text-fill-color:var(--indigo); }
+    .lead,.cover .meta{ color:#334155; }
+  }
+</style>
+</head>
+<body>
+
+<div class="progress" id="progress"></div>
+
+<div class="deck" id="deck">
+
+  <!-- 1. Portada -->
+  <section class="slide cover active">
+    <div style="max-width:900px">
+      <span class="badge">Proyecto · Desarrollo de Software</span>
+      <h1>🔍 Lost &amp; Found System</h1>
+      <p class="lead">Plataforma web para reportar objetos <b style="color:#c4b5fd">perdidos</b> y <b style="color:#c4b5fd">encontrados</b>, con un motor que <b style="color:#c4b5fd">empareja coincidencias automáticamente</b>.</p>
+      <div class="meta">
+        ASP.NET Core 10 · Entity Framework Core · SQLite · Identity<br/>
+        Demo local: <b style="color:#cbd5e1">localhost:5080</b> &nbsp;·&nbsp; admin@lostfound.com
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. El problema -->
+  <section class="slide">
+    <div class="panel">
+      <h2><span class="n">01</span>El problema</h2>
+      <p>Hoy los objetos perdidos se gestionan de forma <b>desordenada</b>: grupos de chat, carteleras físicas, mensajes sueltos.</p>
+      <ul style="margin-top:14px">
+        <li>La información está <b>dispersa</b> y se pierde con el tiempo.</li>
+        <li>Nadie cruza manualmente lo perdido contra lo encontrado.</li>
+        <li>Quien encuentra algo no sabe <b>a quién devolvérselo</b>.</li>
+      </ul>
+      <div class="pitch" style="margin-top:18px"><b>Consecuencia:</b> objetos que sí aparecieron nunca regresan a su dueño.</div>
+    </div>
+  </section>
+
+  <!-- 3. La solución -->
+  <section class="slide">
+    <div class="panel">
+      <h2><span class="n">02</span>La solución</h2>
+      <p>Una plataforma que <b>centraliza</b> los reportes y, sobre todo, los <b>empareja sola</b>.</p>
+      <div class="two" style="margin-top:18px">
+        <div>
+          <h3 style="color:var(--violet);margin-bottom:8px">Centraliza</h3>
+          <ul>
+            <li>Un solo lugar para reportar y buscar.</li>
+            <li>Búsqueda y filtros por categoría.</li>
+            <li>Foto, lugar y fecha de cada objeto.</li>
+          </ul>
+        </div>
+        <div>
+          <h3 style="color:var(--violet);margin-bottom:8px">Empareja</h3>
+          <ul>
+            <li>Motor de <b>coincidencias automático</b>.</li>
+            <li>Calcula un <b>puntaje de similitud</b>.</li>
+            <li>Sugiere parejas perdido ↔ encontrado.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="pitch" style="margin-top:16px"><b>Valor diferencial:</b> reporto una “mochila negra” perdida en la biblioteca → el sistema sugiere una coincidencia al <b>79%</b>.</div>
+    </div>
+  </section>
+
+  <!-- 4. Roles -->
+  <section class="slide">
+    <div class="panel">
+      <h2><span class="n">03</span>Tres roles de usuario</h2>
+      <div class="grid3">
+        <div class="role"><div class="ico">👀</div><h3>Visitante</h3><p>Explora y busca objetos sin necesidad de cuenta. Solo lectura.</p></div>
+        <div class="role"><div class="ico">🙋</div><h3>Usuario registrado</h3><p>Reporta objetos, gestiona los suyos: marcar como devuelto o eliminar.</p></div>
+        <div class="role"><div class="ico">🛡️</div><h3>Administrador</h3><p>Panel con KPIs, tasa de resolución y gestión global de objetos.</p></div>
+      </div>
+      <div class="pitch" style="margin-top:18px">El acceso a cada acción se controla con <b>Identity y roles</b>; el panel admin exige el rol <b>Admin</b>.</div>
+    </div>
+  </section>
+
+  <!-- 5. Flujo del usuario -->
+  <section class="slide">
+    <div class="panel">
+      <h2><span class="n">04</span>Recorrido del usuario</h2>
+      <div class="diagcap">Del reporte a la coincidencia</div>
+      <pre class="mermaid">
+flowchart LR
+  V([Usuario]) --> L[Explorar y<br/>buscar objetos]
+  V --> R{Reportar?}
+  R --> A{Tiene sesion?}
+  A -->|No| Log[Login /<br/>Registro]
+  Log --> C[Crear objeto<br/>+ foto]
+  A -->|Si| C
+  C --> Val{Datos validos?}
+  Val -->|No| C
+  Val -->|Si| S[(Guardar)]
+  S --> M[[Motor de<br/>coincidencias]]
+  M --> L
+  V --> P[Panel Admin:<br/>KPIs y gestion]
+      </pre>
+    </div>
+  </section>
+
+  <!-- 6. Motor de coincidencias (puntaje) -->
+  <section class="slide">
+    <div class="panel">
+      <h2><span class="n">05</span>El motor de coincidencias</h2>
+      <p>Al guardar un objeto, el sistema busca su <b>opuesto</b> (un perdido contra los encontrados, o viceversa) en la <b>misma categoría</b> y calcula un puntaje de <b>0 a 100</b>:</p>
+      <ul class="score">
+        <li><span class="lbl">Misma categoría</span><span class="bar" style="width:30%"></span><span class="pct">+30</span></li>
+        <li><span class="lbl">Palabras del título</span><span class="bar" style="width:25%"></span><span class="pct">+25</span></li>
+        <li><span class="lbl">Misma ubicación</span><span class="bar" style="width:25%"></span><span class="pct">+25</span></li>
+        <li><span class="lbl">Palabras de la descripción</span><span class="bar" style="width:20%"></span><span class="pct">+20</span></li>
+      </ul>
+      <div class="pitch" style="margin-top:8px">Si el puntaje es <b>≥ 50%</b> y la coincidencia no existía, se registra como <b>Pendiente</b> para que se confirme.</div>
+    </div>
+  </section>
+
+  <!-- 7. Motor (diagrama) -->
+  <section class="slide">
+    <div class="panel">
+      <h2><span class="n">06</span>Motor — paso a paso</h2>
+      <pre class="mermaid">
+flowchart TD
+  A([Nuevo objeto guardado]) --> B{Cual es su estado?}
+  B -->|Perdido| C[Buscar ENCONTRADOS<br/>misma categoria]
+  B -->|Encontrado| D[Buscar PERDIDOS<br/>misma categoria]
+  C --> E[Para cada candidato]
+  D --> E
+  E --> F[Calcular puntaje 0-100]
+  F --> H{Puntaje >= 50%?}
+  H -->|No| E
+  H -->|Si| I{Ya existe la coincidencia?}
+  I -->|Si| E
+  I -->|No| J[(Registrar coincidencia<br/>estado: Pendiente)]
+  J --> E
+  E --> K([Fin])
+      </pre>
+    </div>
+  </section>
+
+  <!-- 8. Modelo de datos -->
+  <section class="slide">
+    <div class="panel">
+      <h2><span class="n">07</span>Modelo de datos</h2>
+      <pre class="mermaid">
+erDiagram
+  ApplicationUser ||--o{ Item : reporta
+  Item ||--o{ Match : "perdido"
+  Item ||--o{ Match : "encontrado"
+  Item {
+    int Id PK
+    string Title
+    string Category
+    string Status
+    string Location
+    string UserId FK
+  }
+  Match {
+    int Id PK
+    int LostItemId FK
+    int FoundItemId FK
+    double MatchScore
+    string Status
+  }
+      </pre>
+      <p style="margin-top:6px"><b>Una sola entidad <span style="color:var(--violet)">Item</span></b> sirve para perdidos y encontrados; los distingue su campo <b>Status</b>. Un <b>Match</b> enlaza dos Items con su puntaje.</p>
+    </div>
+  </section>
+
+  <!-- 9. Arquitectura -->
+  <section class="slide">
+    <div class="panel">
+      <h2><span class="n">08</span>Arquitectura en capas</h2>
+      <pre class="mermaid">
+flowchart LR
+  Browser[Navegador<br/>Razor + Bootstrap 5] <-->|HTTP| MW[Middleware<br/>Auth + Ruteo]
+  MW --> Ctrl[Controladores<br/>Home, Items, Account, Admin]
+  Ctrl --> Svc[MatchingService]
+  Ctrl --> Idn[Identity<br/>usuarios y roles]
+  Svc -->|EF Core| DB[(SQLite · app.db)]
+  Idn -->|EF Core| DB
+  Ctrl -->|EF Core| DB
+      </pre>
+      <div class="chips">
+        <span class="chip">C# .NET 10</span><span class="chip">ASP.NET Core MVC</span><span class="chip">EF Core</span>
+        <span class="chip">SQLite</span><span class="chip">Identity</span><span class="chip">Bootstrap 5</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10. Seguridad -->
+  <section class="slide">
+    <div class="panel">
+      <h2><span class="n">09</span>Seguridad e integridad</h2>
+      <div class="two">
+        <div>
+          <h3 style="color:var(--violet);margin-bottom:8px">Seguridad</h3>
+          <ul>
+            <li>Contraseñas <b>cifradas</b> (hash de Identity).</li>
+            <li><b>Validación de imagen</b> al subir fotos.</li>
+            <li>Protección <b>anti-CSRF</b> en formularios.</li>
+            <li>Acceso por <b>roles</b> a zonas sensibles.</li>
+          </ul>
+        </div>
+        <div>
+          <h3 style="color:var(--violet);margin-bottom:8px">Integridad de datos</h3>
+          <ul>
+            <li><b>Sin borrado en cascada</b> (DeleteBehavior.Restrict).</li>
+            <li>Al borrar un objeto se eliminan primero sus coincidencias → <b>sin huérfanos</b>.</li>
+            <li><code>Item.UserId</code> opcional (objeto sin dueño asociado).</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 11. Demo / cierre -->
+  <section class="slide">
+    <div class="panel">
+      <h2><span class="n">10</span>Demo y conclusión</h2>
+      <p><b>Demo en vivo:</b> reporto una “mochila negra” perdida en la biblioteca → el motor sugiere una coincidencia al <b>79%</b> con una mochila encontrada.</p>
+      <table>
+        <tr><th>Pregunta esperada</th><th>Respuesta</th></tr>
+        <tr><td>¿Cómo sabe que son el mismo objeto?</td><td>No lo afirma: calcula un <b>puntaje</b> y sugiere confirmar si es ≥ 50%.</td></tr>
+        <tr><td>¿Escala a más usuarios?</td><td>Arquitectura en capas; próximos pasos: <b>paginación</b> y <b>aviso por correo</b>.</td></tr>
+        <tr><td>¿Por qué multiplataforma?</td><td>Migrado de .NET Framework (solo Windows) a <b>.NET Core</b>: corre en Mac/Linux/Windows.</td></tr>
+      </table>
+      <div class="pitch" style="margin-top:16px">Ejecutar el proyecto: <b>dotnet run</b> &nbsp;→&nbsp; abrir <b>localhost:5080</b>. &nbsp; ¡Gracias! 🙌</div>
+    </div>
+  </section>
+
+</div>
+
+<div class="progress" id="progress"></div>
+<div class="hint">← → o barra espaciadora para navegar · F para pantalla completa · P para imprimir/PDF</div>
+<div class="hud">
+  <button id="prev" aria-label="Anterior">‹</button>
+  <span class="count" id="count">1 / 11</span>
+  <button id="next" aria-label="Siguiente">›</button>
+</div>
+
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+  mermaid.initialize({ startOnLoad:true, theme:'default', flowchart:{ useMaxWidth:true, htmlLabels:true }, themeVariables:{ fontSize:'14px' } });
+</script>
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const count = document.getElementById('count');
+  const progress = document.getElementById('progress');
+  let i = 0;
+
+  function show(n){
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('active', k === i));
+    count.textContent = (i + 1) + ' / ' + slides.length;
+    progress.style.width = ((i + 1) / slides.length * 100) + '%';
+  }
+  document.getElementById('next').onclick = () => show(i + 1);
+  document.getElementById('prev').onclick = () => show(i - 1);
+
+  document.addEventListener('keydown', (e) => {
+    if (['ArrowRight','ArrowDown',' ','PageDown'].includes(e.key)){ e.preventDefault(); show(i + 1); }
+    else if (['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){ e.preventDefault(); show(i - 1); }
+    else if (e.key === 'Home'){ show(0); }
+    else if (e.key === 'End'){ show(slides.length - 1); }
+    else if (e.key.toLowerCase() === 'f'){ if(!document.fullscreenElement) document.documentElement.requestFullscreen(); else document.exitFullscreen(); }
+    else if (e.key.toLowerCase() === 'p'){ window.print(); }
+  });
+  show(0);
+</script>
+</body>
+</html>
