@@ -6,6 +6,11 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// En hosting como Render/Railway el puerto se entrega por la variable de entorno PORT
+var port = Environment.GetEnvironmentVariable("PORT");
+if (!string.IsNullOrWhiteSpace(port))
+    builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
+
 // Add services to the container.
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
 
@@ -58,7 +63,13 @@ else
     app.UseHsts();
 }
 
-app.UseHttpsRedirection();
+// La redirección a HTTPS solo aplica en desarrollo local; en Render/Railway
+// el proxy de la plataforma ya termina el TLS y reenvía HTTP al contenedor.
+if (app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
+
 app.UseRouting();
 
 app.UseAuthentication();

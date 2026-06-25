@@ -1,0 +1,14 @@
+# Blueprint de Render — despliega LostFoundCore (ASP.NET Core 10) con Docker.
+# En Render: New + > Blueprint > conecta este repo y se crea el servicio solo.
+services:
+  - type: web
+    name: lostfoundcore
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    autoDeploy: true
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
