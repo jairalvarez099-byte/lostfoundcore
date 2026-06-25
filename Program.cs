@@ -70,6 +70,11 @@ if (app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 }
 
+// Sirve archivos físicos de wwwroot subidos en tiempo de ejecución (p. ej. wwwroot/uploads).
+// MapStaticAssets solo entrega los assets conocidos en tiempo de compilación, por eso
+// las imágenes que suben los usuarios necesitan además UseStaticFiles.
+app.UseStaticFiles();
+
 app.UseRouting();
 
 app.UseAuthentication();
